@@ -98,3 +98,19 @@ describe('suggestions', () => {
     expect(out.length).toBeGreaterThan(0)
   })
 })
+
+import { PACE, glassOf } from './daily.js'
+describe('pace and glass', () => {
+  const body = { kg: 80, cm: 180, age: 25, sex: 'male', activity: 1.375 }
+  it('losing faster eats less', () => {
+    const keep = energy({ ...body, goal: 'keep' }).target
+    expect(energy({ ...body, goal: 'lose', pace: 'fast' }).target).toBe(keep + PACE.fast)
+    expect(energy({ ...body, goal: 'lose' }).target).toBe(keep + PACE.steady)
+    expect(energy({ ...body, goal: 'lose', pace: 'easy' }).target).toBe(keep + PACE.easy)
+  })
+  it('a glass is 250 ml unless you set your own', () => {
+    expect(glassOf({})).toBe(250)
+    expect(glassOf({ dailyGoals: { glass: 330 } })).toBe(330)
+    expect(glassOf({ dailyGoals: { glass: 5 } })).toBe(250)
+  })
+})

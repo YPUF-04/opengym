@@ -77,6 +77,8 @@ export function boardLine(board) {
 /** The error a person can act on, from the database's message. */
 export function onlineError(e) {
   const m = String(e?.message || e || '')
+  if (/username taken/.test(m)) return 'That username is taken. Pick another one.'
+  if (/username invalid/.test(m)) return '3 to 20 letters, numbers, dot or underscore.'
   if (/name taken/.test(m)) return 'That name is taken. Pick another one.'
   if (/name required/.test(m)) return 'Enter a name.'
   if (/no challenge with that code/.test(m)) return 'No challenge has this code. Check it with your friend.'
@@ -88,6 +90,9 @@ export function onlineError(e) {
   if (/unknown player/.test(m)) return 'Pick your name first.'
   return 'Something went wrong. Check your internet and try again.'
 }
+
+/** A username as stored: lower case, letters, numbers, dot and underscore, at most 20. */
+export const cleanUsername = v => String(v ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9_.]/g, '').slice(0, 20)
 
 export function newSecret() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()

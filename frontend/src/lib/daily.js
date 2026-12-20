@@ -18,6 +18,9 @@ export const SLOTS = ['morning', 'afternoon', 'evening', 'any']
 export const ACTIVITY = [1.2, 1.375, 1.55, 1.725, 1.9]
 export const DEFAULT_GOALS = { steps: 10000, water: 2500, sleep: 8, kcal: null, protein: null }
 
+/** One glass of water in ml (S.dailyGoals.glass, 250 unless you set your own): what + adds. */
+export const glassOf = S => { const g = Number(S?.dailyGoals?.glass); return g >= 50 && g <= 2000 ? g : 250 }
+
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const num = v => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null)
 
@@ -123,12 +126,16 @@ export function bmr({ kg, cm, age, sex }) {
   return Math.round(10 * kg + 6.25 * cm - 5 * age + (sex === 'female' ? -161 : 5))
 }
 
-/** The day's energy need with activity, and the target for the goal. */
-export function energy({ kg, cm, age, sex, activity, goal }) {
+// How much under or over your need each goal eats a day. Losing has a pace: easy, steady, fast.
+export const PACE = { easy: -300, steady: -500, fast: -750 }
+export const GAIN_KCAL = 300
+
+/** The day's energy need with activity, and the target for the goal (and, losing, its pace). */
+export function energy({ kg, cm, age, sex, activity, goal, pace }) {
   const base = bmr({ kg, cm, age, sex })
   if (base == null) return null
   const tdee = Math.round(base * (ACTIVITY.includes(Number(activity)) ? Number(activity) : 1.375))
-  const target = goal === 'lose' ? tdee - 500 : goal === 'gain' ? tdee + 300 : tdee
+  const target = goal === 'lose' ? tdee + (PACE[pace] ?? PACE.steady) : goal === 'gain' ? tdee + GAIN_KCAL : tdee
   return { bmr: base, tdee, target: Math.max(1200, target) }
 }
 
@@ -143,7 +150,7 @@ export function proteinTarget(kg, goal) {
 export function goalsOf(S, kg) {
   const set = isMap(S?.dailyGoals) ? S.dailyGoals : {}
   const body = isMap(S?.bodyInfo) ? S.bodyInfo : {}
-  const e = energy({ kg, cm: body.height, age: body.age, sex: body.sex, activity: body.activity, goal: body.goal })
+  const e = energy({ kg, cm: body.height, age: body.age, sex: body.sex, activity: body.activity, goal: body.goal, pace: body.pace })
   return {
     steps: num(set.steps) ?? DEFAULT_GOALS.steps,
     water: num(set.water) ?? DEFAULT_GOALS.water,

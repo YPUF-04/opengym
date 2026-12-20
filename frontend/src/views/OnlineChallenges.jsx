@@ -7,9 +7,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { ONLINE_KINDS, rankOf, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, spiritOf } from '../lib/online.js'
+import { ONLINE_KINDS, rankOf, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, spiritOf, cleanUsername } from '../lib/online.js'
 import Icon from '../components/Icon.jsx'
-import { Button, NumberField, Segmented, TextField } from '../components/ui.jsx'
+import { Button, NumberField, Row, Section, Segmented, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 
 const openSheet = fn => useUI.getState().openSheet(fn)
@@ -31,19 +31,24 @@ export function RankBadge({ xp, small }) {
 /* ------------------------------- name, once ------------------------------- */
 
 function NameSheet({ close, onDone }) {
-  const [name, setName] = useState(useStore.getState().user?.name || '')
+  const [name, setName] = useState(useStore.getState().S.online?.name || useStore.getState().user?.name || '')
+  const [uname, setUname] = useState(useStore.getState().S.online?.username || '')
   const [busy, setBusy] = useState(false)
+  const clean = cleanUsername(uname)
   return <>
     <h3>{t('Your name in challenges')}</h3>
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Your friends see this name on the board. You pick it once; only the admin can change it later.')}</div>
     <TextField autoFocus value={name} onChange={e => setName(e.target.value)} placeholder={t('e.g. Yusuf')} maxLength={40} />
+    <div className="wl-at" style={{ marginTop: 10 }}><span>@</span>
+      <input className="wl-at-in" value={clean} onChange={e => setUname(e.target.value)} placeholder={t('username')} maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div>
+    <div className="muted small">{t('3 to 20 letters, numbers, dot or underscore.')}</div>
     <div style={{ height: 14 }} />
-    <Button variant="primary" disabled={busy || !name.trim()} onClick={async () => {
+    <Button variant="primary" disabled={busy || !name.trim() || clean.length < 3} onClick={async () => {
       setBusy(true)
       const secret = secretOf() || newSecret()
       try {
-        await rpc('gg_hello', { p_secret: secret, p_name: name.trim(), p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone })
-        update(s => { s.online = { secret, name: name.trim() } })
+        await rpc('gg_hello', { p_secret: secret, p_name: name.trim(), p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone, p_username: clean })
+        update(s => { s.online = { secret, name: name.trim(), username: clean } })
         close(); onDone()
       } catch (e) { fail(e); setBusy(false) }
     }}>{t('Continue')}</Button>
@@ -149,6 +154,7 @@ function ProfileSheet({ id, close }) {
       <div className="gg-prof-av">{String(p.name).slice(0, 1).toLocaleUpperCase('tr')}</div>
       <div style={{ minWidth: 0 }}>
         <h3 style={{ margin: 0 }}>{p.name}{p.admin && <span className="tag" style={{ marginInlineStart: 8 }}>{t('Admin')}</span>}</h3>
+        {p.username && <div className="muted small">@{p.username}</div>}
         <RankBadge xp={p.xp} />
       </div>
     </div>
@@ -199,6 +205,7 @@ function AdminSheet({ close }) {
   const [list, setList] = useState(null)
   const [chs, setChs] = useState(null)
   const [edit, setEdit] = useState({})
+  const [editU, setEditU] = useState({})
   const load = () => Promise.all([call('gg_admin_players'), call('gg_admin_challenges')]).then(([p, c]) => { setList(p); setChs(c) }).catch(fail)
   useEffect(() => { load() }, [])
   return <>
@@ -206,10 +213,15 @@ function AdminSheet({ close }) {
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Only you see this. Players cannot change their own name.')}</div>
     <div className="g-lbl" style={{ margin: '4px 0 6px' }}>{t('Players')}</div>
     {!list ? <div className="muted">{t('Loading…')}</div> : list.map(p => <div key={p.id} className="gg-adm-row">
-      <TextField value={edit[p.id] ?? p.name} onChange={e => setEdit(x => ({ ...x, [p.id]: e.target.value }))} maxLength={40} />
-      <Button size="sm" variant="tinted" disabled={!edit[p.id] || edit[p.id].trim() === p.name} onClick={async () => {
-        try { await call('gg_admin_rename', { p_player: p.id, p_name: edit[p.id].trim() }); toast(t('Name changed')); setEdit(x => ({ ...x, [p.id]: undefined })); load() }
-        catch (e) { fail(e) }
+      <div className="gg-adm-names">
+        <TextField value={edit[p.id] ?? p.name} onChange={e => setEdit(x => ({ ...x, [p.id]: e.target.value }))} maxLength={40} aria-label={t('Name')} />
+        <div className="wl-at sm"><span>@</span><input className="wl-at-in" value={editU[p.id] ?? p.username ?? ''} onChange={e => setEditU(x => ({ ...x, [p.id]: cleanUsername(e.target.value) }))} maxLength={20} autoCapitalize="none" aria-label={t('username')} /></div>
+      </div>
+      <Button size="sm" variant="tinted" disabled={(edit[p.id] == null || edit[p.id].trim() === p.name || !edit[p.id].trim()) && (editU[p.id] == null || editU[p.id] === p.username || editU[p.id].length < 3)} onClick={async () => {
+        try {
+          await call('gg_admin_rename', { p_player: p.id, p_name: (edit[p.id] ?? p.name).trim(), p_username: editU[p.id] ?? p.username ?? '' })
+          toast(t('Name changed')); setEdit(x => ({ ...x, [p.id]: undefined })); setEditU(x => ({ ...x, [p.id]: undefined })); load()
+        } catch (e) { fail(e) }
       }}>{t('Save')}</Button>
       {p.admin ? <span className="tag">{t('Admin')}</span>
         : <button className="iconbtn" aria-label={t('Remove {0}', p.name)} onClick={() => confirmSheet({
@@ -240,6 +252,52 @@ function AdminSheet({ close }) {
   </>
 }
 export const adminSheet = () => openSheet(close => <AdminSheet close={close} />)
+
+/* ------------------------- Settings: who you are online ------------------------- */
+
+function RestoreSheet({ close }) {
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const clean = code.trim().toLowerCase()
+  return <>
+    <h3>{t('Sign in with your account code')}</h3>
+    <div className="muted small" style={{ marginBottom: 10 }}>{t('On a new phone, or after the app lost its data: paste the code you saved, and your name, rank and admin role come back.')}</div>
+    <TextField autoFocus value={code} onChange={e => setCode(e.target.value)} placeholder="xxxxxxxx-xxxx-…" autoCapitalize="none" />
+    <div style={{ height: 12 }} />
+    <Button variant="primary" disabled={busy || !/^[0-9a-f-]{36}$/.test(clean)} onClick={async () => {
+      setBusy(true)
+      try {
+        const w = await rpc('gg_whoami', { p_secret: clean })
+        if (!w) { toast(t('No account has this code.')); setBusy(false); return }
+        update(s => { s.online = { secret: clean, name: w.name, username: w.username, admin: !!w.admin } })
+        toast(t('Welcome back, {0}!', w.name)); close()
+      } catch (e) { fail(e); setBusy(false) }
+    }}>{t('Sign in')}</Button>
+  </>
+}
+
+/** The top of Settings: your name, @username and whether you are the admin; keep your code safe. */
+export function OnlineAccountSection() {
+  const o = useStore(s => s.S.online)
+  useEffect(() => {
+    if (!o?.secret || o.pending) return
+    rpc('gg_whoami', { p_secret: o.secret }).then(w => {
+      if (w && (w.admin !== !!o.admin || w.name !== o.name || w.username !== o.username)) update(s => { s.online = { ...s.online, name: w.name, username: w.username, admin: !!w.admin } })
+    }).catch(() => {})
+  }, [o?.secret])
+  if (!o?.secret) return <Section title={t('Challenges')}>
+    <Row icon="key" iconTint="var(--acc)" title={t('Sign in with your account code')} accessory="chevron" onClick={() => openSheet(close => <RestoreSheet close={close} />)} />
+  </Section>
+  return <Section title={t('Challenges')} footer={t('Your account lives on this code. Copy it somewhere safe (Notes) so a new phone or an app update never loses your name or admin role.')}>
+    <Row icon="personCircle" iconTint="var(--acc)" title={o.name} subtitle={o.username ? '@' + o.username : null}
+      value={o.admin ? t('Admin') : null} accessory="chevron" onClick={() => profileSheet(null)} />
+    {o.admin && <Row icon="shield" iconTint="var(--orange)" title={t('Admin panel')} subtitle={t('Players, names, bonus XP and challenges')} accessory="chevron" onClick={adminSheet} />}
+    <Row icon="copy" iconTint="var(--indigo)" title={t('Copy my account code')} accessory="chevron" onClick={async () => {
+      try { await navigator.clipboard.writeText(o.secret); toast(t('Copied. Keep it private.')) } catch { toast(t('Could not copy')) }
+    }} />
+    <Row icon="key" iconTint="var(--gray, #8a94a6)" title={t('Sign in with your account code')} accessory="chevron" onClick={() => openSheet(close => <RestoreSheet close={close} />)} />
+  </Section>
+}
 
 /* ------------------------------- the board ------------------------------- */
 
@@ -305,8 +363,19 @@ export default function OnlineChallenges() {
   const [me, setMe] = useState(null)
   const [list, setList] = useState(null)
   const [err, setErr] = useState(null)
-  const reload = useCallback(() => {
+  const reload = useCallback(async () => {
     if (!secretOf()) return
+    const o = useStore.getState().S.online
+    if (o?.pending) {
+      // Picked on the first-open screen without internet: sign up now with the same choices.
+      try {
+        await rpc('gg_hello', { p_secret: o.secret, p_name: o.name, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone, p_username: o.username })
+        update(s => { s.online = { secret: o.secret, name: o.name, username: o.username } })
+      } catch (e) {
+        if (/username/.test(String(e?.message))) { update(s => { s.online = null }); toast(t(onlineError(e))) }
+        else { setErr(t(onlineError(e))); return }
+      }
+    }
     Promise.all([call('gg_whoami'), call('gg_mine'), call('gg_my_cheers')]).then(([w, l, ch]) => {
       setMe(w ? { ...w, xp: ch?.xp ?? w.xp, cheers: ch?.cheers || [] } : null); setList(l || []); setErr(null)
       if (!w) update(s => { s.online = null })

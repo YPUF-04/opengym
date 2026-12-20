@@ -62,6 +62,16 @@ export function waterSheet() {
     custom={{ label: t('Your own'), unit: 'ml', step: 250, min: 500, max: 8000, decimal: false, value: S => S.dailyGoals?.water ?? 2500, save: n => setGoal('water', n) }} />)
 }
 
+export const GLASSES = [150, 200, 250, 300, 330, 500]
+export function glassSheet() {
+  openSheet(close => <GoalPicker close={close} title={t('One glass of water')}
+    note={t('What + adds on Home and Daily.')}
+    options={GLASSES.map(ml => ({ value: ml, label: fmtNum(ml) + ' ml', sub: ml === 250 ? t('A tea glass of water') : ml === 500 ? t('A small bottle') : null }))}
+    isOn={(o, S) => (S.dailyGoals?.glass ?? 250) === o.value}
+    apply={o => setGoal('glass', o.value)}
+    custom={{ label: t('Your own'), unit: 'ml', step: 50, min: 50, max: 2000, decimal: false, value: S => S.dailyGoals?.glass ?? 250, save: n => setGoal('glass', n) }} />)
+}
+
 export function stepsSheet() {
   const N = [5000, 7500, 10000, 12000, 15000]
   openSheet(close => <GoalPicker close={close} title={t('Step goal')}
@@ -129,6 +139,7 @@ function ProfileSheet({ close }) {
     <Segmented value={b.sex || 'male'} onChange={v => setBody('sex', v)} options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]} />
     <div className="muted small" style={{ margin: '16px 0 6px' }}>{t('Goal')}</div>
     <Segmented value={b.goal || 'keep'} onChange={v => setBody('goal', v)} options={[{ value: 'lose', label: t('Lose fat') }, { value: 'keep', label: t('Maintain') }, { value: 'gain', label: t('Build muscle') }]} />
+    {b.goal === 'lose' && <><div style={{ height: 8 }} /><Segmented value={b.pace || 'steady'} onChange={v => setBody('pace', v)} options={[{ value: 'easy', label: t('Easy') }, { value: 'steady', label: t('Steady') }, { value: 'fast', label: t('Faster') }]} /></>}
     <div className="muted small" style={{ margin: '16px 0 6px' }}>{t('Activity')}</div>
     <div className="dly-list">
       {ACTIVITY.map((a, i) => <button key={a} className={'dly-opt' + (activity === a ? ' on' : '')} onClick={() => setBody('activity', a)}>{t(ACT_LABEL[i])}{activity === a && <Icon name="check" />}</button>)}

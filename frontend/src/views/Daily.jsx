@@ -7,7 +7,7 @@ import { t, dateLocale } from '../lib/i18n.js'
 import { lastBW } from '../lib/history.js'
 import {
   SLOTS, FOODS, dayOf, habitsForDay, dayProgress, habitStreak, history, completionRate,
-  withDay, shiftIso, bmi, bmiBand, energy, goalsOf, foodTotals, toKg, suggest,
+  withDay, shiftIso, bmi, bmiBand, energy, goalsOf, foodTotals, toKg, suggest, glassOf,
 } from '../lib/daily.js'
 import { EXIDX } from '../lib/exercises.js'
 import { isFav, toggleFav } from '../lib/today.js'
@@ -16,7 +16,7 @@ import { exAvailable } from '../lib/equipment.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField, Row, Section, Segmented, TextField } from '../components/ui.jsx'
 import { exerciseDetailSheet, goalSheet, bwSheet, confirmSheet } from '../sheets.jsx'
-import { waterSheet, stepsSheet, sleepSheet, proteinSheet, kcalSheet, profileSheet, gearSheet, gearSummary, planSheet } from '../components/DailySheets.jsx'
+import { glassSheet, waterSheet, stepsSheet, sleepSheet, proteinSheet, kcalSheet, profileSheet, gearSheet, gearSummary, planSheet } from '../components/DailySheets.jsx'
 
 const update = (...a) => useStore.getState().update(...a)
 const getS = () => useStore.getState().S
@@ -265,8 +265,8 @@ export default function Daily() {
         <Icon name="cloud" style={{ color: 'var(--blue)' }} />
         <span className="dly-act-l">{t('Water')}</span>
         <span><b>{fmtNum(water / 1000)}</b> / {fmtNum(goals.water / 1000)} L</span>
-        <button className="iconbtn" aria-label={t('Less water')} onClick={() => editDay(iso, d => { d.water = Math.max(0, (Number(d.water) || 0) - 250) })}><Icon name="minus" /></button>
-        <button className="iconbtn" aria-label={t('One glass of water')} onClick={() => editDay(iso, d => { d.water = (Number(d.water) || 0) + 250 })}><Icon name="plus" /></button>
+        <button className="iconbtn" aria-label={t('Less water')} onClick={() => editDay(iso, d => { d.water = Math.max(0, (Number(d.water) || 0) - glassOf(S)) })}><Icon name="minus" /></button>
+        <button className="iconbtn" aria-label={t('One glass of water')} onClick={() => editDay(iso, d => { d.water = (Number(d.water) || 0) + glassOf(S) })}><Icon name="plus" /></button>
       </div>
       <Bar value={water} goal={goals.water} color="var(--blue)" />
       <div className="dly-act">
@@ -294,6 +294,7 @@ export default function Daily() {
       <Row icon="flame" iconTint="var(--orange)" title={t('Calories')} value={goals.kcal ? fmtNum(goals.kcal) + ' kcal' + (g.kcal == null ? ' · ' + t('auto') : '') : t('Not set')} accessory="chevron" onClick={() => kcalSheet(en)} />
       <Row icon="bolt" iconTint="var(--pink)" title={t('Protein')} value={goals.protein ? fmtNum(goals.protein) + ' g' + (g.protein == null && g.proteinPerKg == null ? ' · ' + t('auto') : '') : t('Not set')} accessory="chevron" onClick={() => proteinSheet(kg, autoProtein)} />
       <Row icon="cloud" iconTint="var(--blue)" title={t('Water')} value={fmtNum(goals.water / 1000) + ' L'} accessory="chevron" onClick={waterSheet} />
+      <Row icon="cloud" iconTint="var(--teal)" title={t('One glass')} value={fmtNum(glassOf(S)) + ' ml'} accessory="chevron" onClick={glassSheet} />
       <Row icon="steps" iconTint="var(--teal)" title={t('Steps')} value={fmtNum(goals.steps)} accessory="chevron" onClick={stepsSheet} />
       <Row icon="moon" iconTint="var(--indigo)" title={t('Sleep')} value={fmtNum(goals.sleep) + ' ' + t('h')} accessory="chevron" onClick={sleepSheet} />
     </Section>
