@@ -3274,4 +3274,5 @@ export default {
   'Pick a password': 'Bir şifre belirle',
   'With @{0} and this password you can sign in on any phone and keep everything.': '@{0} ve bu şifreyle her telefondan giriş yapabilir, her şeyini koruyabilirsin.',
   'You sign in with it. You pick it once; after that only the admin can change it.': 'Bununla giriş yaparsın. Bir kere seçilir, sonra sadece admin değiştirebilir.',
+  'Create your account. Then a few questions, and your plan is ready.': 'Hesabını oluştur. Sonra birkaç soru, planın hazır.',
 }
