@@ -47,6 +47,8 @@ import Home from './views/Home.jsx'
 import SimpleHome from './components/SimpleHome.jsx'
 import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
+import WelcomeBack from './components/WelcomeBack.jsx'
+import { PERSONAL as PERSONAL_BUILD } from './lib/demo.js'
 
 // Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
@@ -78,6 +80,9 @@ const Stats = lazyView(() => import('./views/Stats.jsx'))
 const Daily = lazyView(() => import('./views/Daily.jsx'))
 const Challenges = lazyView(() => import('./views/Challenges.jsx'))
 const ProgramWizard = lazyView(() => import('./views/ProgramWizard.jsx'))
+const Welcome = lazyView(() => import('./views/Welcome.jsx'))
+// GearlyGym's first-open welcome: the personal build (GitHub Pages) only.
+const WELCOME = PERSONAL_BUILD
 const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
@@ -279,7 +284,7 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps
+  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps || (WELCOME && authed && !S.onboarded && !S.active)
 
   const authed = user || isGuest
   // The boot screen in index.html covers the start; it goes once there is something to show.
@@ -292,7 +297,7 @@ function Shell() {
     </div>
   )
 
-  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
+  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : WELCOME && !S.onboarded && !S.active ? <Welcome /> : (
     <Routes location={l}>
       <Route path="/home" element={S.homeStyle === 'classic' ? <Home /> : <SimpleHome />} />
       <Route path="/program" element={<ProgramWizard />} />
@@ -333,6 +338,7 @@ function Shell() {
           is under way the page it goes back to sits underneath (Page `under`), and as the swipe
           lands it simply stays: same key, same parent, so React keeps it instead of mounting
           the route again. */}
+      {authed && S.onboarded && loc.pathname === '/home' && <WelcomeBack />}
       <div id="app">
         <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
         {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}

@@ -2598,3 +2598,54 @@ button.gg-who-n{border:0;background:none;padding:0;color:inherit;font:inherit;fo
 .gg-adm-row>div:first-child{flex:1}
 .walk-auto{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
 .walk-copy{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+
+/* GearlyGym first open (views/Welcome.jsx) and the welcome-back greeting */
+.wl{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--sab));overflow:hidden}
+.wl-bg{position:absolute;inset:0;pointer-events:none;z-index:0}
+.wl-bg span{position:absolute;border-radius:50%;filter:blur(50px);opacity:.45;animation:wlFloat 9s ease-in-out infinite}
+.wl-bg span:nth-child(1){width:280px;height:280px;background:var(--acc,#5aa9e6);top:-60px;left:-80px}
+.wl-bg span:nth-child(2){width:240px;height:240px;background:#2bb5a8;bottom:-60px;right:-60px;animation-delay:-3s}
+.wl-bg span:nth-child(3){width:180px;height:180px;background:var(--orange,#ff9500);top:40%;left:60%;opacity:.25;animation-delay:-6s}
+@keyframes wlFloat{50%{transform:translate(20px,-25px) scale(1.08)}}
+.wl-page{position:relative;z-index:1;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;animation:wlIn .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wlIn{from{opacity:0;transform:translateY(18px)}}
+.wl-intro{text-align:center;align-items:center}
+.wl-logo{display:grid;place-items:center;width:92px;height:92px;border-radius:28px;font-size:44px;color:#fff;background:linear-gradient(135deg,var(--acc-2,#3f8fcf),#2bb5a8);box-shadow:0 18px 40px -16px rgba(42,118,184,.9);animation:wlPop .7s cubic-bezier(.2,1.4,.4,1) both}
+.wl-logo.done{background:linear-gradient(135deg,#ff9500,#ff5a5f)}
+@keyframes wlPop{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+.wl-title{font-size:38px;font-weight:800;letter-spacing:-.02em;margin:10px 0 0;background:linear-gradient(90deg,var(--label),var(--acc,#5aa9e6));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wl-sub{font-size:16px;color:var(--label-2);line-height:1.45;margin:0}
+.wl-feats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 10px}
+.wl-feats span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--surface-2);font-size:13px;font-weight:600;animation:wlIn .5s both}
+.wl-feats span:nth-child(2){animation-delay:.12s}.wl-feats span:nth-child(3){animation-delay:.24s}
+.wl-q{font-size:28px;font-weight:800;margin:4px 0 0;line-height:1.15}
+.wl-go{margin-top:8px;height:52px;font-size:17px}
+.wl-dots{display:flex;gap:6px;margin-bottom:6px}
+.wl-dots span{height:6px;width:18px;border-radius:3px;background:var(--surface-3);transition:all .3s}
+.wl-dots span.on{width:34px;background:var(--acc)}
+.wl-dots span.done{background:var(--acc);opacity:.5}
+.wl-at{display:flex;align-items:center;gap:4px;height:50px;padding:0 14px;border-radius:12px;background:var(--surface-2)}
+.wl-at.sm{height:38px;margin-top:6px}
+.wl-at>span{font-size:18px;font-weight:700;color:var(--label-3)}
+.wl-at-in{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--label);font:inherit;font-size:18px;font-weight:600}
+.wl-avail{min-height:20px}
+.wl-avail .ok{color:var(--green)}.wl-avail .no{color:var(--red)}
+.gg-adm-names{flex:1;min-width:0}
+.wb{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:none;background:rgba(0,0,0,.35);animation:wbOut 1.9s ease forwards}
+.wb-card{text-align:center;color:#fff;animation:wbCard 1.9s cubic-bezier(.2,.9,.3,1) forwards}
+.wb-ic{display:inline-grid;place-items:center;width:72px;height:72px;border-radius:22px;font-size:34px;background:linear-gradient(135deg,var(--acc-2,#3f8fcf),#2bb5a8);box-shadow:0 16px 36px -14px rgba(0,0,0,.6);margin-bottom:14px}
+.wb-hi{font-size:18px;opacity:.85}
+.wb-name{font-size:40px;font-weight:800;letter-spacing:-.02em}
+@keyframes wbOut{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes wbCard{0%{transform:scale(.85) translateY(10px)}15%{transform:none}80%{transform:none}100%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.wl-bg span,.wl-page,.wl-logo,.wl-feats span,.wb-card{animation:none}}
+.wl-goals{display:flex;flex-direction:column;gap:8px}
+.wl-goal{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-radius:14px;background:var(--surface-2);color:var(--label);font:inherit;text-align:start;cursor:pointer;transition:transform .1s,box-shadow .2s}
+.wl-goal:active{transform:scale(.98)}
+.wl-goal.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.wl-goal>.icn{font-size:20px;color:var(--acc)}
+.wl-goal-t{flex:1;display:flex;flex-direction:column;min-width:0}
+.wl-goal-t small{color:var(--label-3);font-size:12px}
+.wl-goal-k{display:flex;flex-direction:column;align-items:flex-end}
+.wl-goal-k b{font-size:18px}
+.wl-goal-k small{font-size:11px;color:var(--label-3)}

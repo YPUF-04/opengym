@@ -105,6 +105,8 @@ export const DEF = {
   // GearlyGym online (lib/online.js): this phone's secret and the name picked once, for
   // challenges with friends and steps sent from an iPhone Shortcut.
   online: null,
+  // When the first-open welcome (views/Welcome.jsx) was finished; null shows it.
+  onboarded: null,
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],

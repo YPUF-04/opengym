@@ -10,7 +10,7 @@ import { t, dateLocale } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { effectiveRoutines, effectiveRoutineIds, lastBW, streakWeeks } from '../lib/history.js'
 import { weekTally } from '../lib/queue.js'
-import { dayOf, foodTotals, goalsOf, toKg, withDay, shiftIso } from '../lib/daily.js'
+import { dayOf, foodTotals, goalsOf, toKg, withDay, shiftIso, glassOf } from '../lib/daily.js'
 import { reviewDue, nextCheck, buildProgram, applyProgram } from '../lib/program.js'
 import { leftToday, todayScore, motivation, weighInDue, weeklyChange, pastReminder } from '../lib/today.js'
 import { beginWorkout, bwSheet, goalSheet } from '../sheets.jsx'
@@ -159,7 +159,7 @@ export default function SimpleHome() {
     if (item.kind === 'workout') go?.run()
     else if (item.kind === 'habit') editDay(today, d => { d.done = { ...(d.done || {}), [item.id]: true } })
     else if (item.kind === 'steps') walkSheet()
-    else if (item.kind === 'water') editDay(today, d => { d.water = (Number(d.water) || 0) + 250 })
+    else if (item.kind === 'water') editDay(today, d => { d.water = (Number(d.water) || 0) + glassOf(S) })
     else if (item.kind === 'protein') foodSheet(today)
   }
   const leftText = item => item.kind === 'workout' ? (item.active ? t('Finish the workout') : t('Workout: {0}', routines.map(r => r.name).join(' + ')))
@@ -173,7 +173,7 @@ export default function SimpleHome() {
 
   return <div className="narrow sh">
     <div className="hdr">
-      <div><h1>{user ? t('Hi {0}', user.name) : t('Hello')}</h1><div className="sub">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+      <div><h1>{S.online?.name || user?.name ? t('Hi {0}', S.online?.name || user.name) : t('Hello')}</h1><div className="sub">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
     </div>
 
@@ -245,7 +245,7 @@ export default function SimpleHome() {
         <div className="sh-tile-h" {...tappable(() => nav('/daily'))}><Icon name="cloud" style={{ color: 'var(--blue)' }} />{t('Water')}</div>
         <div className="sh-tile-v" {...tappable(() => nav('/daily'))}>{fmtNum(water / 1000)}<small> / {fmtNum(goals.water / 1000)} L</small></div>
         <div className="dly-bar"><span style={{ width: Math.min(100, water / goals.water * 100) + '%', background: 'var(--blue)' }} /></div>
-        <button className="sh-plus" onClick={() => { editDay(today, d => { d.water = (Number(d.water) || 0) + 250 }) }}><Icon name="plus" /> {t('Glass')}</button>
+        <button className="sh-plus" onClick={() => { editDay(today, d => { d.water = (Number(d.water) || 0) + glassOf(S) }) }}><Icon name="plus" /> {t('Glass')} ({fmtNum(glassOf(S))} ml)</button>
       </div>
       <div className="sh-tile" {...tappable(() => walkSheet())}>
         <div className="sh-tile-h"><Icon name="steps" style={{ color: 'var(--teal)' }} />{t('Steps')}</div>
