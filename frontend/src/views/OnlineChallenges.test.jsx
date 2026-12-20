@@ -26,6 +26,7 @@ vi.mock('../lib/online.js', async orig => {
   }
 })
 vi.mock('../sheets.jsx', () => ({ confirmSheet: vi.fn() }))
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 const { default: OnlineChallenges } = await import('./OnlineChallenges.jsx')
 
 let host, root

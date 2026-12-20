@@ -199,3 +199,20 @@ export function spiritOf(profile) {
   const key = SPIRIT_OF_KIND[ranked[0][0]] || 'saitama'
   return { key, ...SPIRITS[key] }
 }
+
+// The spirit grows with you: the more days you show up, the stronger its emblem, and after a
+// month it reaches its final form.
+export const SPIRIT_STAGES = [
+  { days: 0, key: 'Spark' },
+  { days: 7, key: 'Awakened' },
+  { days: 14, key: 'Unleashed' },
+  { days: 30, key: 'Final form' },
+]
+/** { stage (1..4), key, next (stage or null), toNext days } for a count of active days. */
+export function spiritStage(days) {
+  const n = Math.max(0, Number(days) || 0)
+  let i = 0
+  while (i + 1 < SPIRIT_STAGES.length && n >= SPIRIT_STAGES[i + 1].days) i++
+  const next = SPIRIT_STAGES[i + 1] || null
+  return { stage: i + 1, key: SPIRIT_STAGES[i].key, next, toNext: next ? next.days - n : 0 }
+}

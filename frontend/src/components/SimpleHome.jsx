@@ -2,7 +2,7 @@
 // or its check-ins), today's workout, today's weigh-in and goal, then water, calories, steps and
 // the weekly streak as tiles, each a tap away from its detail. The classic Home (views/Home.jsx)
 // is still there: Settings → Look & Home → Classic home.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -138,6 +138,18 @@ export default function SimpleHome() {
   const evening = pastReminder(remindAt, now)
   const nEx = routines.reduce((n, r) => n + r.ex.length, 0)
   const hasOnline = !!S.online?.secret
+  // A duel that waits on you (a match found, a friend's lobby): asked every few seconds.
+  const [duel, setDuel] = useState(null)
+  useEffect(() => {
+    const on = useStore.getState().S.online
+    if (!on?.secret || on.pending) return
+    let alive = true
+    const ask = () => document.visibilityState === 'visible' && rpc('gg_duel_mine', { p_secret: on.secret })
+      .then(d => { if (alive) setDuel(d && ['accept', 'ready', 'live'].includes(d.state) ? d : null) }).catch(() => {})
+    ask()
+    const i = setInterval(ask, 6000)
+    return () => { alive = false; clearInterval(i) }
+  }, [hasOnline])
   // An account the admin deleted: forget it here too, so the setup opens again for a new one.
   useEffect(() => {
     const on = useStore.getState().S.online
@@ -182,8 +194,13 @@ export default function SimpleHome() {
   return <div className="narrow sh">
     <div className="hdr">
       <div><h1>{S.online?.name || user?.name ? t('Hi {0}', S.online?.name || user.name) : t('Hello')}</h1><div className="sub">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
-      <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
+      {/* top right: a push-up duel, the settings now live under Profile */}
+      <button className="sh-duel" onClick={() => nav('/duel')} aria-label={t('Push-up duel')}><Icon name="boxing" /><span>{t('Duel')}</span></button>
     </div>
+    {duel && <button className="card sh-duel-note" onClick={() => nav('/duel')}>
+      <Icon name="boxing" /><span><b>{duel.state === 'accept' ? t('Match found! Tap to be ready.') : t('A duel is waiting for you')}</b>
+      <small>{duel[duel.me === 'a' ? 'b' : 'a']?.name || ''}</small></span><Icon name="chevronRight" />
+    </button>}
 
     {/* Today: a word to keep going, how much of the day is done, and the Start button */}
     <div className="card g-hero">
