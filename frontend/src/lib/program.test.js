@@ -92,3 +92,21 @@ describe('applying a program', () => {
     expect(s.program.start).toBe('2026-01-01')
   })
 })
+
+describe('variety', () => {
+  const gym = ['barbell', 'olympic barbell', 'bench', 'pull-up bar', 'cable', 'dumbbell', 'leverage machine']
+  const ids = r => r.ex.map(e => e.id)
+  it('keeps the main lifts and varies the smaller moves between sessions and phases', () => {
+    const one = buildProgram({ days: 3, minutes: 60, equipment: gym }, 1, id)
+    const two = buildProgram({ days: 3, minutes: 60, equipment: gym }, 2, id)
+    const [a, b, c] = one.routines
+    expect(new Set([...ids(a), ...ids(b), ...ids(c)]).size).toBeGreaterThan(14)
+    expect(ids(two.routines[0])).not.toEqual(ids(a))
+    for (const r of [...one.routines, ...two.routines]) expect(new Set(ids(r)).size).toBe(r.ex.length)
+  })
+  it('a side plank or plank is held for 30 seconds', () => {
+    const p = buildProgram({ days: 3, minutes: 60, equipment: [] }, 1, id)
+    for (const r of p.routines) for (const e of r.ex) if (e.id === '0463' || e.id === '0715') expect(e.reps).toBe(30)
+  })
+})
+

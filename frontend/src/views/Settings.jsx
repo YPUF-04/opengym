@@ -46,6 +46,7 @@ import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
 import AppIconRow from '../components/AppIconRow.jsx'
+import { adminSheet } from './OnlineChallenges.jsx'
 import { AnimationQualityRow } from '../components/Animations.jsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer, connectServer, passkeySignIn } from '../components/ServerSync.jsx'
 import { passwordOn, PasswordRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
@@ -988,6 +989,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {/* "Add to Home screen": not inside the phone app, and not once it is installed. Safari's
           Share menu only on Apple (an iPad says Macintosh too); Windows and Linux get Chrome's
           install icon instead of an iPhone tip. */}
+      {/* GearlyGym online: only the admin (the first player) sees the admin panel. */}
+      {S.online?.admin && <Section title={t('Challenges')}>
+        <Row icon="shield" iconTint="var(--orange)" title={t('Admin panel')} subtitle={t('Players, names, bonus XP and challenges')} accessory="chevron" onClick={adminSheet} />
+      </Section>}
       {!MOBILE && <Section title={t('GearlyGym on your phone')}>
         <Row icon="download" iconTint="var(--green)" title={t('Download for Android')} subtitle={t('The APK from GitHub. Open it on the phone to install.')} accessory="chevron" onClick={openAndroidDownload} />
         <Row icon="phoneScreen" iconTint="var(--blue)" title={t('Install on iPhone')} subtitle={t('Safari: Share, then Add to Home Screen')} accessory="chevron" onClick={iphoneStepsSheet} />
