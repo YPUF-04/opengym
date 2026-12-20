@@ -16,24 +16,26 @@ import { eqAvailable } from './equipment.js'
 // Each movement, best choice first. The first one the equipment allows is used, so a gym gets
 // the barbell squat and a flat with two dumbbells and a bench gets the goblet squat.
 export const PATTERNS = {
-  squat: ['0043', '1760', '1197'],
-  hinge: ['0032', '1459', '0432', '4791'],
-  lunge: ['2290', '0336', '0612'],
-  glute: ['4742', '4791'],
-  pushH: ['0025', '0289', '0662'],
-  pushI: ['0314', '0493', '0662'],
+  squat: ['0043', '1760', '1197', '5121', '0042', '0514'],
+  hinge: ['0032', '1459', '0432', '4791', '0085', '1757', '0117'],
+  lunge: ['2290', '0336', '0612', '1557', '0431'],
+  glute: ['4742', '4791', '1060', '2072', '3561'],
+  pushH: ['0025', '0289', '0662', '0576', '1311', '0279'],
+  pushI: ['0314', '0493', '0662', '0047'],
   fly: ['0308', '0319'],
-  pushV: ['0426', '0405'],
-  pullH: ['0861', '0027', '0327', '0293', '0499', '3436'],
-  pullV: ['0652', '2330', '1236', '0293'],
+  pushV: ['0426', '0405', '1162', '2137'],
+  pullH: ['0861', '0027', '0327', '0293', '0499', '3436', '1350', '2980'],
+  pullV: ['0652', '2330', '1236', '0293', '1326', '0198', '0375'],
   rear: ['2487', '0380'],
-  lateral: ['0334'],
-  biceps: ['0294', '0313', '0297'],
-  triceps: ['0351', '2188', '0333', '0129', '0814'],
-  core: ['0463', '4727', '0276', '1163'],
+  lateral: ['0334', '0310'],
+  biceps: ['0294', '0313', '0297', '0031', '0318'],
+  triceps: ['0351', '2188', '0333', '0129', '0814', '0201', '0283'],
+  core: ['0463', '4727', '0276', '1163', '0687', '6211', '0715', '0872', '0472'],
   calves: ['0417', '3390'],
-  cardio: ['0630', '3094', '1160'],
+  cardio: ['0630', '3094', '1160', '0514', '3556'],
 }
+// Held for time rather than counted (30 s to start).
+const HOLDS = new Set(['0463', '0715'])
 
 // The sessions of each split, as movements in order of importance; a short session keeps the top.
 const SESSIONS = {
@@ -81,13 +83,15 @@ export function dose(goal, level, phase = 1) {
   return { sets: Math.min(5, sets), reps }
 }
 
-/** The first exercise of a movement that the equipment allows, skipping ones already used. */
-export function pick(pattern, equipment, used = new Set()) {
-  for (const id of PATTERNS[pattern] || []) {
-    const ex = EXIDX[id]
-    if (ex && !used.has(id) && eqAvailable(equipment, ex)) return id
-  }
-  return null
+/**
+ * An exercise for a movement that the equipment allows, skipping ones already used. `turn` walks
+ * down the allowed list: 0 is the best choice, and the main lifts of each session keep it, while
+ * the smaller moves change from session to session and every phase brings new ones, so the week
+ * is not the same few exercises over and over.
+ */
+export function pick(pattern, equipment, used = new Set(), turn = 0) {
+  const ok = (PATTERNS[pattern] || []).filter(id => { const ex = EXIDX[id]; return ex && !used.has(id) && eqAvailable(equipment, ex) })
+  return ok.length ? ok[turn % ok.length] : null
 }
 
 /** The starting weight for an exercise: your lightest owned dumbbell on dumbbell work, else 0. */
@@ -105,22 +109,22 @@ export function buildProgram(answers, phase = 1, makeId = uid, label = x => x) {
   const { sets, reps } = dose(goal, level, phase)
   const byKey = {}
   const routines = []
-  for (const key of sessions) {
-    if (byKey[key]) continue
+  sessions.forEach((key, si) => {
+    if (byKey[key]) return
     const used = new Set()
     const ex = []
     for (const pattern of SESSIONS[key]) {
       if (ex.length >= n) break
-      const id = pick(pattern, equipment, used)
+      const id = pick(pattern, equipment, used, ex.length >= 2 ? (phase - 1) + si : 0)
       if (!id) continue
       used.add(id)
-      const holds = id === '0463'
+      const holds = HOLDS.has(id)
       ex.push({ id, sets: ex.length < 2 ? sets : Math.max(2, sets - 1), reps: holds ? 30 : pattern === 'cardio' ? 20 : reps, weight: startWeight(id, dumbbells) })
     }
     const r = { id: makeId(), name: label(NAMES[key]), emoji: GLYPH[key], ex, program: true }
     byKey[key] = r
     routines.push(r)
-  }
+  })
   const schedule = DAYS_FOR[d].map((day, i) => [day, byKey[sessions[i]].id])
   return { routines, schedule, summary: { days: d, split: sessions[0].startsWith('full') ? 'full' : d === 4 ? 'upperlower' : 'split', perSession: n, sets, reps, phase } }
 }

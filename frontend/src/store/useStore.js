@@ -102,6 +102,9 @@ export const DEF = {
   // GearlyGym's Home (lib/today.js): foods you saved with your own values (one tap logs them) and
   // the evening time from which Home says what is still left today.
   foodFavs: [], reminderTime: null,
+  // GearlyGym online (lib/online.js): this phone's secret and the name picked once, for
+  // challenges with friends and steps sent from an iPhone Shortcut.
+  online: null,
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],

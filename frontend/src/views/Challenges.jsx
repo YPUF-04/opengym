@@ -12,6 +12,7 @@ import { fmtNum } from '../lib/format.js'
 import Icon from '../components/Icon.jsx'
 import { Button, NumberField, Segmented, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
+import OnlineChallenges from './OnlineChallenges.jsx'
 
 const openSheet = fn => useUI.getState().openSheet(fn)
 const toast = m => useUI.getState().toast(m)
@@ -184,14 +185,7 @@ export default function Challenges() {
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Challenges')}</h1><div className="sub">{t('Compete with your friends')}</div></div>
     </div>
 
-    {!user ? <div className="card">
-      <div className="row" style={{ gap: 10, marginBottom: 8 }}>
-        <span className="lrow-i" style={{ background: 'var(--acc)' }}><Icon name="trophy" /></span>
-        <div className="ch-name">{t('Needs an account')}</div>
-      </div>
-      <div className="muted" style={{ lineHeight: 1.5 }}>{t('To race your friends, everyone needs an account on the same GearlyGym server, so the app can show each other’s scores. This version keeps everything on your phone only.')}</div>
-      <div className="muted small" style={{ marginTop: 10 }}>{t('Once the server is set up, sign in there and this screen fills up.')}</div>
-    </div> : <>
+    {!user ? <OnlineChallenges /> : <>
       <div className="ch-actions">
         <button className="ch-big" onClick={() => openSheet(close => <CreateSheet close={close} onDone={reload} />)}>
           <Icon name="flag" /><b>{t('Start a challenge')}</b><span>{t('Push-ups, squats, plank, steps')}</span>

@@ -12,6 +12,7 @@ import { fmtNum, todayISO } from '../lib/format.js'
 import { dayOf, withDay } from '../lib/daily.js'
 import { parseSteps } from '../lib/today.js'
 import { createStepCounter } from '../lib/pedometer.js'
+import { STEPS_URL, ONLINE_KEY } from '../lib/online.js'
 import { requestWakeLock, releaseWakeLock } from '../lib/wakelock.js'
 import Icon from './Icon.jsx'
 import { Button, NumberField } from './ui.jsx'
@@ -71,6 +72,35 @@ function useWalk() {
   return { on, count, start, stop: () => setOn(false) }
 }
 
+const copy = async (text, what) => {
+  try { await navigator.clipboard.writeText(text); toast(t('Copied: {0}', what)) } catch { toast(t('Could not copy')) }
+}
+
+// Steps sent by the iPhone itself: a Shortcut reads Apple Health and posts today's count; Home
+// picks it up whenever GearlyGym opens (lib/online.js mergeSteps). Needs a name in Challenges.
+function AutoSteps() {
+  const secret = useStore(s => s.S.online?.secret)
+  const [open, setOpen] = useState(false)
+  return <div className="walk-auto">
+    <button className="linkbtn" onClick={() => setOpen(o => !o)}><Icon name="sparkles" /> {t('Automatic from Apple Health (set up once)')}</button>
+    {open && (!secret ? <div className="muted small">{t('First pick your name in Challenges; then your personal code shows here.')}</div> : <>
+      <ol className="walk-help small">
+        <li>{t('Shortcuts → + → name it "GearlyGym adım".')}</li>
+        <li>{t('Add "Find Health Samples": Type is Steps, Start Date is Today.')}</li>
+        <li>{t('Add "Calculate Statistics": Sum of the Health Samples.')}</li>
+        <li>{t('Add "Get Contents of URL" with the address below. Method POST. Headers: apikey = the key below. Request Body JSON: p_secret = your code (Text), p_steps = Statistics (Number).')}</li>
+        <li>{t('Automation → + → Time of Day (for example 13:00, 19:00 and 23:00) → Run Immediately → Run Shortcut "GearlyGym adım".')}</li>
+      </ol>
+      <div className="walk-copy">
+        <Button size="sm" icon="copy" onClick={() => copy(STEPS_URL, t('Address'))}>{t('Address')}</Button>
+        <Button size="sm" icon="copy" onClick={() => copy(ONLINE_KEY, 'apikey')}>apikey</Button>
+        <Button size="sm" icon="copy" onClick={() => copy(secret, t('My code'))}>{t('My code')}</Button>
+      </div>
+      <div className="muted small">{t('Your code is only yours: do not share it. GearlyGym adds the steps when you open it.')}</div>
+    </>)}
+  </div>
+}
+
 function WalkSheet({ close }) {
   const steps = useStore(s => dayOf(s.S, todayISO()).steps ?? null)
   const walk = useWalk()
@@ -97,6 +127,8 @@ function WalkSheet({ close }) {
       <li>{t('Optional: put the Shortcut on your Home Screen next to GearlyGym, or start it with Back Tap.')}</li>
       <li>{t('Run the Shortcut, open GearlyGym, tap "Paste from Apple Health".')}</li>
     </ol>}
+
+    <AutoSteps />
 
     <div className="dly-field" style={{ marginTop: 12 }}><span>{t('Or type it')}</span>
       <NumberField value={steps} nullable decimal={false} placeholder="0" onChange={v => setSteps(() => v || 0)} /><i /></div>

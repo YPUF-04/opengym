@@ -2,6 +2,7 @@
 // or its check-ins), today's workout, today's weigh-in and goal, then water, calories, steps and
 // the weekly streak as tiles, each a tap away from its detail. The classic Home (views/Home.jsx)
 // is still there: Settings → Look & Home → Classic home.
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -18,6 +19,7 @@ import Icon from './Icon.jsx'
 import { Button, Check } from './ui.jsx'
 import QuickFoods from './QuickFoods.jsx'
 import { walkSheet } from './WalkSheet.jsx'
+import { rpc, mergeSteps, fromDay } from '../lib/online.js'
 import GetTheApp from './GetTheApp.jsx'
 import { MOBILE } from '../lib/mobile.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -97,6 +99,17 @@ const reminderSheet = () => useUI.getState().openSheet(close => <ReminderSheet c
 const LEFT_ICON = { workout: 'dumbbell', habit: 'checkCircle', steps: 'steps', water: 'cloud', protein: 'bolt' }
 const LEFT_TINT = { workout: 'var(--acc)', habit: 'var(--teal)', steps: 'var(--teal)', water: 'var(--blue)', protein: 'var(--pink)' }
 
+// Steps the iPhone Shortcut sent (lib/online.js) come in when Home opens or comes back to view.
+export function syncSteps() {
+  const secret = useStore.getState().S.online?.secret
+  if (!secret || typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve([])
+  return rpc('gg_steps_get', { p_secret: secret, p_from: fromDay(7) }).then(sent => {
+    let changed = []
+    update(s => { const r = mergeSteps(s.daily, sent, withDay); s.daily = r.daily; changed = r.changed })
+    return changed
+  }).catch(() => [])
+}
+
 export default function SimpleHome() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -124,6 +137,14 @@ export default function SimpleHome() {
   const remindAt = S.reminderTime || '21:00'
   const evening = pastReminder(remindAt, now)
   const nEx = routines.reduce((n, r) => n + r.ex.length, 0)
+  const hasOnline = !!S.online?.secret
+  useEffect(() => {
+    if (!hasOnline) return
+    syncSteps()
+    const onShow = () => { if (document.visibilityState === 'visible') syncSteps() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [hasOnline])
 
   // Start: whatever today asks for next. A workout starts guided (one exercise at a time),
   // using today's weigh-in if there is one; no program yet opens the coach; otherwise a walk.
