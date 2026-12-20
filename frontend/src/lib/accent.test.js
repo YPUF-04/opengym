@@ -203,8 +203,8 @@ describe('the native countdown colours', () => {
   it('takes a preset key or the own colour', () => {
     expect(accentPair('sky')).toEqual({ accent: ACCENTS.sky, ink: '#ffffff' })
     expect(accentPair('#ffd60a')).toEqual({ accent: '#ffd60a', ink: '#000000' })
-    expect(accentPair('nonsense')).toEqual({ accent: ACCENTS.gearly, ink: '#061321' })
-    expect(accentPair(undefined)).toEqual({ accent: ACCENTS.gearly, ink: '#061321' })
+    expect(accentPair('nonsense')).toEqual({ accent: ACCENTS.gearly, ink: '#111111' })
+    expect(accentPair(undefined)).toEqual({ accent: ACCENTS.gearly, ink: '#111111' })
   })
 })
 

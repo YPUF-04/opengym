@@ -111,7 +111,7 @@ function applyPrefs(theme, accent) {
   de.dataset.theme = resolveTheme(theme)
   applyAccent(de, accent, de.dataset.theme)
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f6fa' : '#070b12'
+  if (meta) meta.content = de.dataset.theme === 'light' ? '#ecece9' : '#0b0b0b'
   if (MOBILE) setSystemBarsLight(de.dataset.theme === 'light')
 }
 

@@ -59,6 +59,8 @@ function cachedDefaultLang() {
 export function effectiveLang(S, config, navLangs = browserLangs()) {
   const own = (S && typeof S.lang === 'string' && S.lang) || 'en'
   if (!S || S.langAuto !== true) return own
+  // GearlyGym's personal build is Turkish first: a copy that never picked a language is in Turkish.
+  if (import.meta.env?.VITE_PERSONAL === '1') return 'tr'
   let cfg = config
   if (!cfg) {
     const seen = cachedDefaultLang()

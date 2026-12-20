@@ -44,6 +44,12 @@ export default function Welcome() {
   const already = !!S.online?.secret && !S.online?.pending
   const energyFor = g => energy({ kg: toKg(kg, S.unit), cm: b.height, age: b.age, sex: b.sex, activity: b.activity, goal: g.goal, pace: g.pace })
 
+  // GearlyGym is used in Turkish: a copy that has not been set up yet starts in Turkish
+  // (it can still be changed in Settings).
+  useEffect(() => {
+    if (!S.onboarded && S.lang !== 'tr') update(s => { s.lang = 'tr'; s.langAuto = false })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Is the username free? Asked a moment after typing stops.
   const timer = useRef(null)
   useEffect(() => {
@@ -95,12 +101,17 @@ export default function Welcome() {
     <div className="wl-bg" aria-hidden="true"><span /><span /><span /></div>
     {step === 0 && <div className="wl-page wl-intro" key="0">
       <div className="wl-logo"><Icon name="dumbbell" /></div>
+      <p className="wl-hello">{t('Hello')} 👋</p>
       <h1 className="wl-title">GearlyGym</h1>
       <p className="wl-sub">{t('Train, eat right and race your friends. Set it up once, then every day is one tap.')}</p>
       <div className="wl-feats">
         <span><Icon name="play" />{t('Start your day')}</span>
         <span><Icon name="flame" />{t('Log food in one tap')}</span>
         <span><Icon name="trophy" />{t('Ranks with friends')}</span>
+      </div>
+      <div className="wl-theme">
+        <span className="muted">{t('Theme')}</span>
+        <Segmented value={S.theme === 'light' ? 'light' : 'dark'} onChange={v => update(s => { s.theme = v })} options={[{ value: 'dark', label: t('Dark') }, { value: 'light', label: t('Light') }]} />
       </div>
       <Button variant="primary" className="wl-go" onClick={() => setStep(1)}>{t('Let’s go')}</Button>
     </div>}
