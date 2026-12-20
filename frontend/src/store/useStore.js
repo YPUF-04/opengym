@@ -99,6 +99,9 @@ export const DEF = {
   // The daily tracker (lib/daily.js, views/Daily.jsx): routine tasks, each day's ticks and numbers
   // (a stamped map, merged per day), body info for the calorie target, and the daily goals.
   habits: [], daily: {}, bodyInfo: null, dailyGoals: null,
+  // GearlyGym's Home (lib/today.js): foods you saved with your own values (one tap logs them) and
+  // the evening time from which Home says what is still left today.
+  foodFavs: [], reminderTime: null,
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],

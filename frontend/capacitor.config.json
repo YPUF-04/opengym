@@ -1,6 +1,6 @@
 {
   "appId": "ch.duartesantos.opengym",
-  "appName": "Gearly",
+  "appName": "GearlyGym",
   "webDir": "dist",
   "backgroundColor": "#070b12",
   "android": {

@@ -89,10 +89,10 @@ function JoinSheet({ close, onDone }) {
 }
 
 function ShareSheet({ code, name, close }) {
-  const text = t('Join my Gearly challenge "{0}" with the code {1}', name, code)
+  const text = t('Join my GearlyGym challenge "{0}" with the code {1}', name, code)
   return <div style={{ textAlign: 'center' }}>
     <h3>{t('Share the code')}</h3>
-    <div className="muted small">{t('Your friends open Gearly, tap Challenges, then Join with a code.')}</div>
+    <div className="muted small">{t('Your friends open GearlyGym, tap Challenges, then Join with a code.')}</div>
     <div className="ch-code">{code}</div>
     <Button variant="primary" icon="share" onClick={async () => {
       try {
@@ -189,7 +189,7 @@ export default function Challenges() {
         <span className="lrow-i" style={{ background: 'var(--acc)' }}><Icon name="trophy" /></span>
         <div className="ch-name">{t('Needs an account')}</div>
       </div>
-      <div className="muted" style={{ lineHeight: 1.5 }}>{t('To race your friends, everyone needs an account on the same Gearly server, so the app can show each other’s scores. This version keeps everything on your phone only.')}</div>
+      <div className="muted" style={{ lineHeight: 1.5 }}>{t('To race your friends, everyone needs an account on the same GearlyGym server, so the app can show each other’s scores. This version keeps everything on your phone only.')}</div>
       <div className="muted small" style={{ marginTop: 10 }}>{t('Once the server is set up, sign in there and this screen fills up.')}</div>
     </div> : <>
       <div className="ch-actions">

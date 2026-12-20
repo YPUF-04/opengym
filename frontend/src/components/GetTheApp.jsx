@@ -19,7 +19,7 @@ function IphoneSteps({ close }) {
     t('Open this page in Safari (not Chrome).'),
     t('Tap the Share button at the bottom (the square with an arrow).'),
     t('Scroll down and tap Add to Home Screen, then Add.'),
-    t('Open Gearly from the home screen: full screen, works offline.'),
+    t('Open GearlyGym from the home screen: full screen, works offline.'),
   ]
   return <>
     <h3>{t('Install on iPhone')}</h3>
@@ -37,7 +37,7 @@ export default function GetTheApp() {
   const dismiss = () => useStore.getState().update(s => { s.hints = { ...(s.hints || {}), getApp: true } })
   return <div className="card gta">
     <button className="iconbtn gta-x" onClick={dismiss} aria-label={t('Close')}><Icon name="xmark" /></button>
-    <div className="gta-t">{t('Gearly on your phone')}</div>
+    <div className="gta-t">{t('GearlyGym on your phone')}</div>
     <div className="muted small" style={{ margin: '2px 0 12px' }}>{t('Install it like an app: on its own icon, full screen, also offline.')}</div>
     <div className="row" style={{ gap: 8 }}>
       <Button variant="primary" icon="download" onClick={openAndroidDownload}>{t('Android')}</Button>

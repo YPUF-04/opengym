@@ -9,7 +9,7 @@
 // Only these three constants are shared with normal builds: Vite replaces VITE_DEMO at build
 // time, so the demo-only UI folds away and the seed generator — imported dynamically — never
 // lands in a self-hosted bundle.
-// A personal build (VITE_PERSONAL=1, Gearly on GitHub Pages) is the demo build without the
+// A personal build (VITE_PERSONAL=1, GearlyGym on GitHub Pages) is the demo build without the
 // example data: the same backend-free guest mode, but your own data from the first start.
 export const PERSONAL = import.meta.env.VITE_PERSONAL === '1'
 export const DEMO = import.meta.env.VITE_DEMO === '1' || PERSONAL

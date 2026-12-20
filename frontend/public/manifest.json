@@ -1,6 +1,6 @@
 {
-  "name": "Gearly",
-  "short_name": "Gearly",
+  "name": "GearlyGym",
+  "short_name": "GearlyGym",
   "description": "Personal gym & body weight tracker",
   "start_url": "./",
   "scope": "./",

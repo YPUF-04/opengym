@@ -864,7 +864,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           subtitle={t('Show a card on Home with your membership QR codes.')}>
           <Switch checked={S.checkIn !== false} onChange={v => update(s => { s.checkIn = v })} />
         </Row>
-        {/* Gearly's simple Home is the default; the classic one keeps the week strip and charts. */}
+        {/* GearlyGym's simple Home is the default; the classic one keeps the week strip and charts. */}
         <Row icon="house" iconTint="var(--blue)" title={t('Classic home')}
           subtitle={t('The detailed Home with the week strip and the weight chart, instead of the simple one.')}>
           <Switch checked={S.homeStyle === 'classic'} onChange={v => update(s => { s.homeStyle = v ? 'classic' : 'simple' })} />
@@ -988,7 +988,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {/* "Add to Home screen": not inside the phone app, and not once it is installed. Safari's
           Share menu only on Apple (an iPad says Macintosh too); Windows and Linux get Chrome's
           install icon instead of an iPhone tip. */}
-      {!MOBILE && <Section title={t('Gearly on your phone')}>
+      {!MOBILE && <Section title={t('GearlyGym on your phone')}>
         <Row icon="download" iconTint="var(--green)" title={t('Download for Android')} subtitle={t('The APK from GitHub. Open it on the phone to install.')} accessory="chevron" onClick={openAndroidDownload} />
         <Row icon="phoneScreen" iconTint="var(--blue)" title={t('Install on iPhone')} subtitle={t('Safari: Share, then Add to Home Screen')} accessory="chevron" onClick={iphoneStepsSheet} />
       </Section>}
@@ -1001,8 +1001,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           build there is no address bar and no about box, so without this there is no way to tell
           which build you are running, or whether an update actually installed. */}
       <div className="dim small sp-version">
-        Gearly v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
-        {t('Gearly is based on openGym, free software under the AGPL.')}<br />
+        GearlyGym v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
+        {t('GearlyGym is based on openGym, free software under the AGPL.')}<br />
         <a href="https://github.com/YPUF-04/opengym" target="_blank" rel="noopener">{t('Source code')}</a> · <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener">openGym</a><br />
         {/* Attribution the media licence asks for word for word (agreement §8c), so it is not translated */}
         Exercise media © Aliaksandr Makatserchyk, <a href="https://gymvisual.com/" target="_blank" rel="noopener">Gym visual</a>, gymvisual.com.

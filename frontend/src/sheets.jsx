@@ -2960,7 +2960,7 @@ function ShareWorkoutImage({ w, nameOf, close }) {
   const name = 'opengym-workout-' + (workoutDay(w) || todayISO()) + '.png'
   const share = async () => {
     setBusy(true)
-    await shareImage(img.blob, name, w.name || 'Gearly')
+    await shareImage(img.blob, name, w.name || 'GearlyGym')
     setBusy(false)
     close()
   }
@@ -3117,7 +3117,7 @@ export function startFlow(routineIds) {
 }
 // `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null } = {}) {
+export function beginWorkout(routineIds, bw, { id = null, start = null, view = null } = {}) {
   const st = S()
   const { entries, routineIds: rids, routines } = buildCombinedEntries(st, routineIds)
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
@@ -3131,7 +3131,8 @@ export function beginWorkout(routineIds, bw, { id = null, start = null } = {}) {
       bw: bw || null, cur: 0, entries,
       // Snapshot the layout at start so the header ⋮ can change it for this session only —
       // changing the saved default (Settings → Workout view) mid-session leaves it alone.
-      workoutView: st.workoutView || 'cards',
+      // GearlyGym's Start button asks for the guided one-exercise-at-a-time view for this session.
+      workoutView: view || st.workoutView || 'cards',
     }
   })
   useUI.getState().stopRest()

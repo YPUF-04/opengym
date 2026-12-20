@@ -1,4 +1,4 @@
-# Gearly: kurulum ve kullanım
+# GearlyGym: kurulum ve kullanım
 
 Gearly, açık kaynak [openGym](https://github.com/DuarteSantos8/openGym) üzerine kurulu kişisel
 spor ve günlük takip uygulaması. Bu fork'ta (YPUF-04/opengym) eklenenler:
@@ -71,6 +71,21 @@ base64 -w0 gearly.keystore   # çıkan uzun metin ANDROID_KEYSTORE_B64 olur
 Şifreyi `ANDROID_KEYSTORE_PASSWORD`'a, `gearly` kelimesini `ANDROID_KEY_ALIAS`'a koy. Anahtar
 dosyasını ve şifreyi güvenli bir yerde sakla, kimseyle paylaşma; kaybedersen güncellemeler yine
 eskinin üstüne kurulmaz.
+
+## Yeni Ana sayfa (Aralık 2026)
+
+- **Başla**: bugünün antrenmanını tek dokunuşla, hareket hareket rehberli modda başlatır. Antrenman
+  yoksa ya bittiyse yürüyüş sayacını açar; plan hiç yoksa koç birkaç soruyla haftalık planı kurar.
+- **Bugün kalanlar**: yapılmayan antrenman, görevler, adım, su ve protein. Akşam hatırlatma
+  saatinden sonra turuncu olur. iPhone'da gerçek bildirim için Kestirmeler → Otomasyon → Günün
+  Saati → Hemen Çalıştır → Bildirim Göster (adımlar uygulamada, zil simgesinde).
+- **Ne yedin?**: yemeğe bir kere dokun, kalorisi bugüne eklenir (yanlışsa toast'taki Geri al).
+  Kendi yemeğini (örn. "Sabah kahvaltım", "Reçelli ekmek") değerleriyle bir kere gir, "Yemeklerime
+  kaydet" açık kalsın; sonra Ana sayfada tek dokunuş. Türk yemekleri listeye eklendi.
+- **Adım**: iPhone web uygulaması Apple Sağlık'ı kendisi okuyamaz. İki yol var: Gearly açıkken
+  "Yürüyüşe başla" telefonun hareket sensörüyle sayar (ekran açık kalır), ya da bir kere kurduğun
+  "Adımlarım" kestirmesi Sağlık'taki bugünkü adımı kopyalar, Gearly'de "Apple Sağlık'tan yapıştır".
+- **Hafta sonu tartısı**: Cumartesi ve Pazar kilonu sorar, sonra haftalık değişimi gösterir.
 
 ## 2. Telefon ve bilgisayar senkron olsun: kendi sunucun (Docker)
 
