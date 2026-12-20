@@ -2778,3 +2778,5 @@ button.gg-who-n{border:0;background:none;padding:0;color:inherit;font:inherit;fo
 .pf-name{display:flex;align-items:center;gap:6px;justify-content:center}
 .pf-edit{width:30px;height:30px;font-size:14px}
 .wl-page .acc-pw{margin:0}
+.wl-form{display:flex;flex-direction:column;gap:8px;width:100%;text-align:start;margin-top:4px}
+.wl-form .wl-avail{margin:-2px 4px 2px}

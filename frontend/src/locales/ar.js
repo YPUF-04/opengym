@@ -3329,4 +3329,5 @@ export default {
   'Pick a password': 'Pick a password',
   'With @{0} and this password you can sign in on any phone and keep everything.': 'With @{0} and this password you can sign in on any phone and keep everything.',
   'You sign in with it. You pick it once; after that only the admin can change it.': 'You sign in with it. You pick it once; after that only the admin can change it.',
+  'Create your account. Then a few questions, and your plan is ready.': 'Create your account. Then a few questions, and your plan is ready.',
 }
