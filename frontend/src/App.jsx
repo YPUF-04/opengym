@@ -66,6 +66,7 @@ function lazyView(load) {
   }
 }
 const Admin = lazyView(() => import('./views/Admin.jsx'))
+const Profile = lazyView(() => import('./views/Profile.jsx'))
 const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
 const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'))
@@ -308,6 +309,7 @@ function Shell() {
       <Route path="/plan/r/:id" element={<RoutineEdit />} />
       <Route path="/workout" element={<Workout />} />
       <Route path="/daily" element={<Daily />} />
+      <Route path="/profile" element={<Profile />} />
       <Route path="/challenges" element={<Challenges />} />
       <Route path="/stats" element={<Stats />} />
       <Route path="/history" element={<History />} />

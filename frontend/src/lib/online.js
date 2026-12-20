@@ -44,6 +44,16 @@ export const RANKS = [
   { key: 'Champion', xp: 20000, color: '#ff5a5f' },
 ]
 
+/** A level as a Roman numeral, for "Level IV". */
+export function roman(n) {
+  let x = Math.max(1, Math.min(3999, Math.floor(Number(n) || 1)))
+  let out = ''
+  for (const [v, r] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) {
+    while (x >= v) { out += r; x -= v }
+  }
+  return out
+}
+
 /** { key, color, level (1..), next (rank or null), pct to the next one, toNext xp } */
 export function rankOf(xp) {
   const x = Math.max(0, Number(xp) || 0)
@@ -148,17 +158,17 @@ export const STEPS_URL = `${ONLINE_URL}/rest/v1/rpc/gg_steps_put`
 // The character a profile resembles, from what they log most (by XP) and how long they keep going.
 // Names only, as a nod; the reason says why.
 export const SPIRITS = {
-  rocklee: { name: 'Rock Lee', why: 'Never misses a day. Hard work beats talent.' },
-  saitama: { name: 'Saitama', why: 'Push-ups every day, until one punch is enough.' },
-  spiderman: { name: 'Spider-Man', why: 'Pull-ups and climbing strength.' },
-  allmight: { name: 'All Might', why: 'Legs of steel: squats and lunges.' },
-  flash: { name: 'The Flash', why: 'Always moving: running and steps.' },
-  cap: { name: 'Captain America', why: 'Holds on longer than anyone: plank.' },
-  goku: { name: 'Goku', why: 'Burpees and all-out effort, always one level higher.' },
-  naruto: { name: 'Naruto', why: 'Sit-ups and a core that never gives up.' },
-  aquaman: { name: 'Aquaman', why: 'Drinks the most water.' },
-  batman: { name: 'Batman', why: 'Discipline: workout after workout.' },
-  rookie: { name: 'A new hero', why: 'Log your first set to find out.' },
+  rocklee: { name: 'Rock Lee', why: 'Never misses a day. Hard work beats talent.', icon: 'flame', color: '#c6f432' },
+  saitama: { name: 'Saitama', why: 'Push-ups every day, until one punch is enough.', icon: 'boxing', color: '#ffd60a' },
+  spiderman: { name: 'Spider-Man', why: 'Pull-ups and climbing strength.', icon: 'pullup', color: '#ff453a' },
+  allmight: { name: 'All Might', why: 'Legs of steel: squats and lunges.', icon: 'legs', color: '#4f8cff' },
+  flash: { name: 'The Flash', why: 'Always moving: running and steps.', icon: 'bolt', color: '#ff9f0a' },
+  cap: { name: 'Captain America', why: 'Holds on longer than anyone: plank.', icon: 'shield', color: '#6aa8ff' },
+  goku: { name: 'Goku', why: 'Burpees and all-out effort, always one level higher.', icon: 'sparkles', color: '#ff5a1f' },
+  naruto: { name: 'Naruto', why: 'Sit-ups and a core that never gives up.', icon: 'abs', color: '#ff9f0a' },
+  aquaman: { name: 'Aquaman', why: 'Drinks the most water.', icon: 'swim', color: '#40c8e0' },
+  batman: { name: 'Batman', why: 'Discipline: workout after workout.', icon: 'moon', color: '#8a8a8e' },
+  rookie: { name: 'A new hero', why: 'Log your first set to find out.', icon: 'star', color: '#c6f432' },
 }
 const SPIRIT_OF_KIND = {
   pushups: 'saitama', dips: 'saitama', custom: 'saitama', pullups: 'spiderman', squats: 'allmight', lunges: 'allmight',

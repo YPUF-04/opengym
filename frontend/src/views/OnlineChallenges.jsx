@@ -7,9 +7,10 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { ONLINE_KINDS, rankOf, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, spiritOf, cleanUsername } from '../lib/online.js'
+import { ONLINE_KINDS, rankOf, roman, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, spiritOf, cleanUsername } from '../lib/online.js'
 import Icon from '../components/Icon.jsx'
-import { Button, NumberField, Row, Section, Segmented, TextField } from '../components/ui.jsx'
+import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx'
+import { Button, NumberField, Row, Section, Segmented, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 
 const openSheet = fn => useUI.getState().openSheet(fn)
@@ -24,7 +25,7 @@ const daysLeft = end => Math.max(0, Math.ceil((new Date(end) - Date.now()) / 864
 export function RankBadge({ xp, small }) {
   const r = rankOf(xp)
   return <span className={'gg-rank' + (small ? ' sm' : '')} style={{ '--rk': r.color }} title={fmtNum(xp || 0) + ' XP'}>
-    <Icon name={r.level >= 7 ? 'crown' : r.level >= 4 ? 'medal' : 'shield'} />{t(r.key)}
+    <Emblem color={r.color} icon={r.level >= 7 ? 'crown' : r.level >= 4 ? 'medal' : 'shield'} size={small ? 16 : 20} />{t(r.key)} <span className="gg-roman">{roman(r.level)}</span>
   </span>
 }
 
@@ -151,19 +152,22 @@ function ProfileSheet({ id, close }) {
   const totals = Object.entries(p.totals || {}).filter(([k]) => ONLINE_KINDS[k]).sort((a, b) => b[1] - a[1])
   return <>
     <div className="gg-prof-top" style={{ '--rk': rk.color }}>
-      <div className="gg-prof-av">{String(p.name).slice(0, 1).toLocaleUpperCase('tr')}</div>
+      <Avatar name={p.name} photo={p.photo} size={64} />
       <div style={{ minWidth: 0 }}>
-        <h3 style={{ margin: 0 }}>{p.name}{p.admin && <span className="tag" style={{ marginInlineStart: 8 }}>{t('Admin')}</span>}</h3>
+        <h3 style={{ margin: 0 }}>{p.name}{p.admin && <> <AdminBadge /></>}</h3>
         {p.username && <div className="muted small">@{p.username}</div>}
-        <RankBadge xp={p.xp} />
       </div>
     </div>
+    <div style={{ margin: '12px 0 8px' }}><RankEmblem xp={p.xp} size={56} /></div>
     <div className="gg-xpbar"><span style={{ width: rk.pct + '%', background: rk.color }} /></div>
     <div className="muted small">{fmtNum(p.xp)} XP · {rk.next ? t('{0} XP to {1}', fmtNum(rk.toNext), t(rk.next.key)) : t('Top rank. Legend!')}</div>
     <div className="gg-spirit">
-      <div className="g-lbl">{t('Most like')}</div>
-      <b>{t(sp.name)}</b>
-      <div className="muted small">{t(sp.why)}</div>
+      <Emblem color={sp.color} icon={sp.icon} size={64} label={t(sp.name)} glow />
+      <div style={{ minWidth: 0 }}>
+        <div className="g-lbl">{t('Most like')}</div>
+        <b>{t(sp.name)}</b>
+        <div className="muted small">{t(sp.why)}</div>
+      </div>
     </div>
     <div className="gg-stats">
       <div><b>{p.streak}</b><span>{t('days in a row')}</span></div>
@@ -201,6 +205,36 @@ function League({ reloadKey }) {
 
 /* ------------------------------- admin ------------------------------- */
 
+// Profile photos wait here until the admin lets them show.
+function AdminPhotos() {
+  const [list, setList] = useState(null)
+  const load = () => call('gg_admin_photos').then(setList).catch(fail)
+  useEffect(() => { load() }, [])
+  if (!list?.length) return null
+  const decide = async (id, ok) => { try { await call('gg_admin_photo', { p_player: id, p_ok: ok }); toast(ok ? t('Photo approved') : t('Photo rejected')); load() } catch (e) { fail(e) } }
+  return <>
+    <div className="g-lbl" style={{ margin: '4px 0 6px' }}>{t('Photos to approve')}</div>
+    {list.map(p => <div key={p.id} className="gg-adm-row">
+      <Avatar name={p.name} photo={p.photo} size={48} />
+      <span style={{ flex: 1, minWidth: 0 }}><b>{p.name}</b>{p.username && <span className="muted small"> @{p.username}</span>}</span>
+      <Button size="sm" variant="tinted" onClick={() => decide(p.id, true)}>{t('Approve')}</Button>
+      <Button size="sm" variant="ghost" onClick={() => decide(p.id, false)}>{t('Reject')}</Button>
+    </div>)}
+  </>
+}
+
+// What the admin allows everyone: for now, changing your own display name.
+function AdminSettings() {
+  const [set, setSet] = useState(null)
+  useEffect(() => { rpc('gg_settings_get', {}).then(setSet).catch(fail) }, [])
+  if (!set) return null
+  const flip = async v => { try { await call('gg_admin_setting', { p_key: 'self_rename', p_value: v }); setSet(x => ({ ...x, self_rename: v })) } catch (e) { fail(e) } }
+  return <div className="gg-adm-row" style={{ marginBottom: 10 }}>
+    <span style={{ flex: 1 }}><b>{t('Everyone can change their own name')}</b><span className="muted small" style={{ display: 'block' }}>{t('Off: only you change names.')}</span></span>
+    <Switch checked={set.self_rename === true} onChange={flip} aria-label={t('Everyone can change their own name')} />
+  </div>
+}
+
 function AdminSheet({ close }) {
   const [list, setList] = useState(null)
   const [chs, setChs] = useState(null)
@@ -211,6 +245,8 @@ function AdminSheet({ close }) {
   return <>
     <h3>{t('Admin panel')}</h3>
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Only you see this. Players cannot change their own name.')}</div>
+    <AdminSettings />
+    <AdminPhotos />
     <div className="g-lbl" style={{ margin: '4px 0 6px' }}>{t('Players')}</div>
     {!list ? <div className="muted">{t('Loading…')}</div> : list.map(p => <div key={p.id} className="gg-adm-row">
       <div className="gg-adm-names">
@@ -223,6 +259,12 @@ function AdminSheet({ close }) {
           toast(t('Name changed')); setEdit(x => ({ ...x, [p.id]: undefined })); setEditU(x => ({ ...x, [p.id]: undefined })); load()
         } catch (e) { fail(e) }
       }}>{t('Save')}</Button>
+      <span className={'gg-lock' + (p.secured ? ' on' : '')} title={p.secured ? t('Has a password') : t('No password yet')}><Icon name={p.secured ? 'lock' : 'shield'} /></span>
+      {p.secured && !p.admin && <button className="iconbtn" aria-label={t('Clear the password of {0}', p.name)} onClick={() => confirmSheet({
+        title: t('Clear the password of {0}?', p.name), message: t('For a friend who forgot it: they set a new one in Profile. Their scores stay.'),
+        confirmText: t('Clear'),
+        onConfirm: async () => { try { await call('gg_admin_clear_password', { p_player: p.id }); toast(t('Password cleared')); load() } catch (e) { fail(e) } },
+      })}><Icon name="key" /></button>}
       {p.admin ? <span className="tag">{t('Admin')}</span>
         : <button className="iconbtn" aria-label={t('Remove {0}', p.name)} onClick={() => confirmSheet({
           title: t('Remove {0}?', p.name), message: t('Their scores in every challenge are deleted. They can join again with a new name.'),

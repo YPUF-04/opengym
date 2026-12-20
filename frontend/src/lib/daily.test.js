@@ -114,3 +114,18 @@ describe('pace and glass', () => {
     expect(glassOf({ dailyGoals: { glass: 5 } })).toBe(250)
   })
 })
+
+import { waterFor, energy as energyOf } from './daily.js'
+describe('GearlyGym goals', () => {
+  it('asks for more water the harder you cut', () => {
+    expect(waterFor(96, 'lose', 'fast')).toBeGreaterThan(waterFor(96, 'lose', 'easy'))
+    expect(waterFor(96, 'lose', 'easy')).toBeGreaterThan(waterFor(96, 'keep'))
+    expect(waterFor(200, 'lose', 'fast')).toBe(4500)
+    expect(waterFor(null, 'keep')).toBe(2250)
+  })
+  it('eats a little less for burning fat and building muscle at once', () => {
+    const b = { kg: 80, cm: 180, age: 25, sex: 'male', activity: 1.375 }
+    const keep = energyOf({ ...b, goal: 'keep' }).target
+    expect(energyOf({ ...b, goal: 'recomp' }).target).toBe(keep - 250)
+  })
+})

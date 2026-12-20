@@ -1,48 +1,96 @@
-// GearlyGym's first open: an animated welcome, then your name, a username picked once (only the
-// admin changes either later), a little about you for the calorie and protein goals, and then the
-// coach builds the weekly plan. Done once; afterwards the app opens with "Welcome back, <name>"
-// (components/WelcomeBack.jsx) straight onto Home.
+// GearlyGym's first open: an animated hello (or a sign-in with username and password, for an
+// account made on another phone), then one question per screen. The account first: your name, a
+// username picked once (only the admin changes it later) and a password. Then you: sex, age, weight, height,
+// how active you are. Then the goal, and the questions that goal needs (a target weight, how fast
+// to lose, what a muscle or a both-at-once plan eats), how long you have trained, how many days
+// and minutes, home or gym, and at home what you own, down to how many of each dumbbell. The
+// water goal follows the goal. Last, the plan is prepared in front of you and Home opens.
+// Done once; afterwards the app opens with "Welcome back, <name>" (components/WelcomeBack.jsx).
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { todayISO, fmtNum } from '../lib/format.js'
-import { energy, toKg } from '../lib/daily.js'
+import { todayISO, fmtNum, DAYN } from '../lib/format.js'
+import { energy, toKg, proteinTarget, waterFor } from '../lib/daily.js'
 import { lastBW } from '../lib/history.js'
 import { rpc, newSecret, onlineError, cleanUsername } from '../lib/online.js'
+import { loginSheet, Password } from '../components/AccountLogin.jsx'
+import { buildProgram, applyProgram } from '../lib/program.js'
+import { GEAR, PRESETS, withItem, presetEquipment, saveMyEquipment } from '../lib/gear.js'
+import { withDumbbells } from '../lib/dumbbells.js'
 import Icon from '../components/Icon.jsx'
 import { Button, NumberField, Segmented, TextField } from '../components/ui.jsx'
 
 const update = (...a) => useStore.getState().update(...a)
 const setGoal = (k, v) => update(s => { s.dailyGoals = { ...(s.dailyGoals || {}), [k]: v } })
-
-// The goals to pick from, each with its calories a day worked out live.
-const GOALS = [
-  { id: 'fast', goal: 'lose', pace: 'fast', icon: 'flame', label: 'Lose weight faster', sub: 'About 0.7 kg a week' },
-  { id: 'lose', goal: 'lose', pace: 'steady', icon: 'flame', label: 'Lose weight', sub: 'About 0.5 kg a week' },
-  { id: 'easy', goal: 'lose', pace: 'easy', icon: 'heart', label: 'Lose slowly', sub: 'About 0.3 kg a week, easy to keep' },
-  { id: 'keep', goal: 'keep', icon: 'target', label: 'Stay as I am', sub: 'Get fitter, same weight' },
-  { id: 'gain', goal: 'gain', icon: 'arm', label: 'Build muscle', sub: 'A little more than you burn' },
-]
 const toast = m => useUI.getState().toast(m)
+
+// The four goals; each asks its own follow-up questions.
+const GOALS = [
+  { goal: 'lose', icon: 'flame', label: 'Burn fat', sub: 'Lose weight, keep your muscle' },
+  { goal: 'gain', icon: 'arm', label: 'Build muscle', sub: 'Get bigger and stronger' },
+  { goal: 'recomp', icon: 'sparkles', label: 'Both: burn fat and build muscle', sub: 'A small calorie cut with strength training' },
+  { goal: 'keep', icon: 'heart', label: 'Stay fit', sub: 'Same weight, more energy' },
+]
+const PACES = [
+  { pace: 'fast', label: 'Fast', sub: 'About 0.7 kg a week' },
+  { pace: 'steady', label: 'Steady', sub: 'About 0.5 kg a week' },
+  { pace: 'easy', label: 'Slow and easy', sub: 'About 0.3 kg a week' },
+]
+const ACTIVITY = [
+  { value: 1.2, label: 'Little', sub: 'Mostly sitting, little walking' },
+  { value: 1.375, label: 'Some', sub: 'On my feet now and then' },
+  { value: 1.55, label: 'Active', sub: 'On my feet most of the day' },
+  { value: 1.725, label: 'Very', sub: 'A physical job or sport every day' },
+]
+const BELLS = [1, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10, 12, 12.5, 15, 17.5, 20, 22.5, 25, 30]
+const HOME_GEAR = GEAR.filter(g => g.group !== 'Gym machines')
+const PREP = ['Working out your calories and water', 'Picking exercises for your equipment', 'Setting the sets and reps for your level', 'Building your week']
+
+function Choice({ options, value, onPick }) {
+  return <div className="wz-choices">
+    {options.map(o => <button key={String(o.value)} className={'wz-choice' + (value === o.value ? ' on' : '')} onClick={() => onPick(o.value)}>
+      {o.icon && <Icon name={o.icon} />}
+      <span><b>{o.label}</b>{o.sub && <small>{o.sub}</small>}</span>
+      {o.side ? <span className="wl-goal-k">{o.side}</span> : value === o.value && <Icon name="checkCircle" className="wz-ok" />}
+    </button>)}
+  </div>
+}
+
+function BigNumber({ value, onChange, unit, placeholder, decimal = false }) {
+  return <div className="wl-big">
+    <NumberField value={value} nullable decimal={decimal} placeholder={placeholder} onChange={onChange} />
+    <span>{unit}</span>
+  </div>
+}
 
 export default function Welcome() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState('intro')
   const [name, setName] = useState(S.online?.name || user?.name || '')
+  const [busy, setBusy] = useState(false)
   const [uname, setUname] = useState(S.online?.username || '')
   const [free, setFree] = useState(null)   // null = not checked, true / false
-  const [busy, setBusy] = useState(false)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
   const b = S.bodyInfo || {}
   const bw = lastBW(S)
   const [kg, setKg] = useState(bw ? bw.w : null)
-  const setBody = (k, v) => update(s => { s.bodyInfo = { ...(s.bodyInfo || {}), [k]: v } })
+  const prev = S.program?.answers || {}
+  const [a, setA] = useState({ level: prev.level || null, levelPick: null, days: prev.days || null, minutes: prev.minutes || null, where: null, equipment: [], bells: {} })
+  const [built, setBuilt] = useState(null)
+  const [prep, setPrep] = useState(0)
   const clean = cleanUsername(uname)
+  const set = (k, v) => setA(x => ({ ...x, [k]: v }))
+  const setBody = (k, v) => update(s => { s.bodyInfo = { ...(s.bodyInfo || {}), [k]: v } })
   const already = !!S.online?.secret && !S.online?.pending
-  const energyFor = g => energy({ kg: toKg(kg, S.unit), cm: b.height, age: b.age, sex: b.sex, activity: b.activity, goal: g.goal, pace: g.pace })
+  const goal = b.goal || null
+  const kgNow = toKg(kg, S.unit)
+  const energyFor = (g, p) => energy({ kg: kgNow, cm: b.height, age: b.age, sex: b.sex, activity: b.activity, goal: g, pace: p })
+  const hasBells = a.where === 'home' && a.equipment.includes('dumbbell')
 
   // GearlyGym is used in Turkish: a copy that has not been set up yet starts in Turkish
   // (it can still be changed in Settings).
@@ -62,26 +110,42 @@ export default function Welcome() {
     return () => clearTimeout(timer.current)
   }, [clean, already])
 
-  const finish = to => { update(s => { s.onboarded = new Date().toISOString() }); nav(to, { replace: true }) }
+  // The screens in order; the ones a goal or a choice does not need are left out.
+  const order = ['intro', 'name', 'username', 'password', 'sex', 'age', 'weight', 'height', 'activity', 'goal',
+    ...(goal && goal !== 'keep' ? ['target'] : []),
+    ...(goal === 'lose' ? ['pace'] : goal === 'gain' || goal === 'recomp' ? ['fuel'] : []),
+    'level', 'days', 'minutes', 'where', ...(a.where === 'home' ? ['gear'] : []), ...(hasBells ? ['bells'] : []),
+    'water', 'build']
+  const at = Math.max(0, order.indexOf(step))
+  const go = k => { setStep(k); window.scrollTo?.(0, 0) }
+  const next = () => go(order[Math.min(order.length - 1, at + 1)])
+  const back = () => go(order[Math.max(0, at - 1)])
+  // A tap on a choice saves it and moves on by itself, a moment later so the pick shows.
+  // The next screen is worked out then, since the choice can add or drop screens.
+  const pickThen = fn => v => { fn(v); setTimeout(() => setStep(cur => (cur === step ? '>' + step : cur)), 180) }
+  useEffect(() => {
+    if (!step.startsWith('>')) return
+    const from = order.indexOf(step.slice(1))
+    go(order[Math.min(order.length - 1, from + 1)])
+  }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The account: made on the server with the name, the username and the password, all at once.
   const register = async () => {
-    if (already) { setStep(3); return }
+    if (already) { next(); return }
+    if (pw !== pw2) { toast(t('The two passwords are not the same')); return }
     setBusy(true)
     const secret = S.online?.secret || newSecret()
     try {
       await rpc('gg_hello', { p_secret: secret, p_name: name.trim(), p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone, p_username: clean })
-      update(s => { s.online = { secret, name: name.trim(), username: clean } })
-      setStep(3)
+      await rpc('gg_secure', { p_secret: secret, p_username: null, p_password: pw })
+      update(s => { s.online = { secret, name: name.trim(), username: clean, secured: true } })
+      setPw(''); setPw2('')
+      next()
     } catch (e) {
       const m = String(e?.message || '')
-      if (/username taken/.test(m)) { setFree(false); toast(t('That username is taken. Pick another one.')) }
-      else if (/username invalid/.test(m)) toast(t('3 to 20 letters, numbers, dot or underscore.'))
-      else {
-        // No internet: keep the choice and sign up the next time Challenges opens.
-        update(s => { s.online = { secret, name: name.trim(), username: clean, pending: true } })
-        toast(t(onlineError(e)))
-        setStep(3)
-      }
+      if (/username taken/.test(m)) { setFree(false); toast(t('That username is taken. Pick another one.')); go('username') }
+      else if (/username invalid/.test(m)) { toast(t('3 to 20 letters, numbers, dot or underscore.')); go('username') }
+      else toast(t('An internet connection is needed to make your account.'))
     } finally { setBusy(false) }
   }
 
@@ -95,11 +159,52 @@ export default function Welcome() {
     })
   }
 
-  const dots = <div className="wl-dots">{[0, 1, 2, 3, 4, 5].map(i => <span key={i} className={i === step ? 'on' : i < step ? 'done' : ''} />)}</div>
+  // The goal (and losing, its pace) sets the water goal too: more water the harder you cut.
+  const chooseGoal = (g, p) => update(s => {
+    const pace = p || s.bodyInfo?.pace || 'steady'
+    s.bodyInfo = { ...(s.bodyInfo || {}), goal: g, pace }
+    s.dailyGoals = { ...(s.dailyGoals || {}), water: waterFor(kgNow, g, pace) }
+  })
+
+  const equipmentFor = where => (where === 'home' ? a.equipment : presetEquipment(PRESETS.find(p => p.key === 'gym')))
+  const bellWeights = Object.keys(a.bells).map(Number).filter(w => a.bells[w] > 0).sort((x, y) => x - y)
+  const addBell = (w, d) => set('bells', { ...a.bells, [w]: Math.max(0, Math.min(6, (a.bells[w] || 0) + d)) })
+
+  // The plan: prepared in front of you a line at a time, then saved.
+  useEffect(() => {
+    if (step !== 'build' || built) return
+    if (prep < PREP.length) { const tm = setTimeout(() => setPrep(p => p + 1), 650); return () => clearTimeout(tm) }
+    const equipment = equipmentFor(a.where)
+    const answers = { goal: goal || 'keep', level: a.level || 'new', days: a.days || 3, minutes: a.minutes || 45, equipment, dumbbells: hasBells ? bellWeights : [], where: a.where, extra: 0 }
+    const plan = buildProgram(answers, 1, undefined, t)
+    update(s => {
+      saveMyEquipment(s, equipment, t('My equipment'))
+      if (hasBells) { s.dumbbells = withDumbbells(s, bellWeights); s.dumbbellCounts = { ...a.bells } }
+      applyProgram(s, answers, plan, todayISO())
+    })
+    setBuilt(plan)
+  }, [step, prep, built]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const finish = () => { update(s => { s.onboarded = new Date().toISOString() }); nav('/home', { replace: true }) }
+
+  const head = (q, sub) => <>
+    <div className="wz-progress wl-prog"><span style={{ width: ((at + 1) / order.length * 100) + '%' }} /></div>
+    <h2 className="wl-q">{q}</h2>
+    {sub && <p className="muted">{sub}</p>}
+  </>
+  const foot = (ok = true, label = t('Continue'), onGo = next) => <>
+    <Button variant="primary" className="wl-go" disabled={!ok} onClick={onGo}>{label}</Button>
+    <button className="linkbtn" onClick={back}>{t('Back')}</button>
+  </>
+  const backOnly = <button className="linkbtn" onClick={back}>{t('Back')}</button>
+  const kcal = en => (en ? <><b>{fmtNum(en.target)}</b><small>{t('kcal a day')}</small></> : null)
+  const e = goal ? energyFor(goal, b.pace) : null
+  const who = name.trim() || S.online?.name || ''
 
   return <div className="wl">
     <div className="wl-bg" aria-hidden="true"><span /><span /><span /></div>
-    {step === 0 && <div className="wl-page wl-intro" key="0">
+
+    {step === 'intro' && <div className="wl-page wl-intro" key="intro">
       <div className="wl-logo"><Icon name="dumbbell" /></div>
       <p className="wl-hello">{t('Hello')} 👋</p>
       <h1 className="wl-title">GearlyGym</h1>
@@ -113,77 +218,196 @@ export default function Welcome() {
         <span className="muted">{t('Theme')}</span>
         <Segmented value={S.theme === 'light' ? 'light' : 'dark'} onChange={v => update(s => { s.theme = v })} options={[{ value: 'dark', label: t('Dark') }, { value: 'light', label: t('Light') }]} />
       </div>
-      <Button variant="primary" className="wl-go" onClick={() => setStep(1)}>{t('Let’s go')}</Button>
+      <Button variant="primary" className="wl-go" onClick={next}>{t('Create an account')}</Button>
+      <button className="linkbtn" onClick={() => loginSheet(acct => { setName(acct.name); setUname(acct.username || ''); go('sex') })}>{t('I already have an account: sign in')}</button>
     </div>}
 
-    {step === 1 && <div className="wl-page" key="1">
-      {dots}
-      <h2 className="wl-q">{t('What is your name?')}</h2>
-      <p className="muted">{t('Your friends see it on the boards.')}</p>
-      <TextField autoFocus value={name} onChange={e => setName(e.target.value)} placeholder={t('e.g. Yusuf')} maxLength={40} disabled={already} />
-      <Button variant="primary" className="wl-go" disabled={!name.trim()} onClick={() => setStep(2)}>{t('Continue')}</Button>
+    {step === 'name' && <div className="wl-page" key="name">
+      {head(t('What is your name?'), t('Your friends see it on the boards.'))}
+      <TextField autoFocus value={name} onChange={ev => setName(ev.target.value)} placeholder={t('e.g. Yusuf')} maxLength={40} disabled={already} />
+      {foot(!!name.trim())}
     </div>}
 
-    {step === 2 && <div className="wl-page" key="2">
-      {dots}
-      <h2 className="wl-q">{t('Pick a username')}</h2>
-      <p className="muted">{t('You pick it once. After that only the admin can change it.')}</p>
+    {step === 'username' && <div className="wl-page" key="username">
+      {head(t('Pick a username'), t('You sign in with it. You pick it once; after that only the admin can change it.'))}
       <div className="wl-at"><span>@</span>
-        <input className="wl-at-in" autoFocus value={clean} onChange={e => setUname(e.target.value)} placeholder="yusuf" maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={already} />
+        <input className="wl-at-in" autoFocus value={clean} onChange={ev => setUname(ev.target.value)} placeholder="yusuf" maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" disabled={already} />
       </div>
       <div className="small wl-avail">
         {already ? t('Already yours.') : clean.length < 3 ? t('3 to 20 letters, numbers, dot or underscore.')
           : free === true ? <span className="ok"><Icon name="checkCircle" /> {t('Available')}</span>
           : free === false ? <span className="no"><Icon name="xmark" /> {t('Taken')}</span> : '…'}
       </div>
-      <Button variant="primary" className="wl-go" disabled={busy || (!already && (clean.length < 3 || free === false))} onClick={register}>{busy ? t('Saving…') : t('Continue')}</Button>
-      <button className="linkbtn" onClick={() => setStep(1)}>{t('Back')}</button>
+      {foot(already || (clean.length >= 3 && free !== false))}
     </div>}
 
-    {step === 3 && <div className="wl-page" key="3">
-      {dots}
-      <h2 className="wl-q">{t('Nice to meet you, {0}!', name.trim() || S.online?.name || '')}</h2>
-      <p className="muted">{t('A few numbers for your calorie and protein goals.')}</p>
-      <Segmented value={b.sex || 'male'} onChange={v => setBody('sex', v)} options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]} />
-      <div style={{ height: 10 }} />
-      <div className="dly-field"><span>{t('Age')}</span><NumberField value={b.age ?? null} nullable decimal={false} placeholder="22" onChange={v => setBody('age', v || null)} /><i>{t('years')}</i></div>
-      <div className="dly-field"><span>{t('Height')}</span><NumberField value={b.height ?? null} nullable decimal={false} placeholder="178" onChange={v => setBody('height', v || null)} /><i>cm</i></div>
-      <div className="dly-field"><span>{t('Weight')}</span><NumberField value={kg} nullable placeholder="75" onChange={setKg} /><i>{S.unit}</i></div>
-      <div className="muted small" style={{ margin: '8px 0 6px' }}>{t('How active are you?')}</div>
-      <Segmented value={b.activity || 1.375} onChange={v => setBody('activity', v)} options={[{ value: 1.2, label: t('Little') }, { value: 1.375, label: t('Some') }, { value: 1.55, label: t('Active') }, { value: 1.725, label: t('Very') }]} />
-      <Button variant="primary" className="wl-go" onClick={() => { saveKg(); setStep(4) }}>{t('Continue')}</Button>
+    {step === 'password' && <div className="wl-page" key="password">
+      {head(t('Pick a password'), t('With @{0} and this password you can sign in on any phone and keep everything.', clean || S.online?.username || ''))}
+      {already ? <div className="muted">{t('Already yours.')}</div> : <>
+        <Password value={pw} onChange={setPw} placeholder={t('Password (at least 6 characters)')} autoComplete="new-password" />
+        <Password value={pw2} onChange={setPw2} placeholder={t('Password again')} autoComplete="new-password" />
+      </>}
+      {foot(already || (pw.length >= 6 && !!pw2 && !busy), busy ? t('Saving…') : t('Create my account'), register)}
     </div>}
 
-    {step === 4 && <div className="wl-page" key="4">
-      {dots}
-      <h2 className="wl-q">{t('What do you want?')}</h2>
-      <div className="wl-goals">
-        {GOALS.map(g => {
-          const e = energyFor(g)
-          const on = (b.goal || 'keep') === g.goal && (g.goal !== 'lose' || (b.pace || 'steady') === g.pace)
-          return <button key={g.id} className={'wl-goal' + (on ? ' on' : '')} onClick={() => update(s => { s.bodyInfo = { ...(s.bodyInfo || {}), goal: g.goal, pace: g.pace || s.bodyInfo?.pace } })}>
-            <Icon name={g.icon} />
-            <span className="wl-goal-t"><b>{t(g.label)}</b><small>{t(g.sub)}</small></span>
-            <span className="wl-goal-k">{e ? <><b>{fmtNum(e.target)}</b><small>{t('kcal a day')}</small></> : null}</span>
+    {step === 'sex' && <div className="wl-page" key="sex">
+      {head(t('Nice to meet you, {0}!', who), t('A few questions, one at a time. They make your calories and your plan fit you.'))}
+      <Choice value={b.sex || null} onPick={pickThen(v => setBody('sex', v))} options={[{ value: 'male', icon: 'personCircle', label: t('Male') }, { value: 'female', icon: 'personCircle', label: t('Female') }]} />
+      {backOnly}
+    </div>}
+
+    {step === 'age' && <div className="wl-page" key="age">
+      {head(t('How old are you?'))}
+      <BigNumber value={b.age ?? null} onChange={v => setBody('age', v || null)} unit={t('years')} placeholder="22" />
+      {foot(!!b.age)}
+    </div>}
+
+    {step === 'weight' && <div className="wl-page" key="weight">
+      {head(t('How much do you weigh?'), t('Each weekend you are asked again, so your plan follows you.'))}
+      <BigNumber value={kg} onChange={setKg} unit={S.unit} placeholder="75" decimal />
+      {foot(!!kg, t('Continue'), () => { saveKg(); next() })}
+    </div>}
+
+    {step === 'height' && <div className="wl-page" key="height">
+      {head(t('How tall are you?'))}
+      <BigNumber value={b.height ?? null} onChange={v => setBody('height', v || null)} unit="cm" placeholder="178" />
+      {foot(!!b.height)}
+    </div>}
+
+    {step === 'activity' && <div className="wl-page" key="activity">
+      {head(t('How active are you during the day?'), t('Not counting your workouts.'))}
+      <Choice value={b.activity || null} onPick={pickThen(v => setBody('activity', v))} options={ACTIVITY.map(x => ({ value: x.value, label: t(x.label), sub: t(x.sub) }))} />
+      {backOnly}
+    </div>}
+
+    {step === 'goal' && <div className="wl-page" key="goal">
+      {head(t('What do you want?'))}
+      <Choice value={goal} onPick={pickThen(g => chooseGoal(g))} options={GOALS.map(g => ({ value: g.goal, icon: g.icon, label: t(g.label), sub: t(g.sub), side: kcal(energyFor(g.goal, 'steady')) }))} />
+      {backOnly}
+    </div>}
+
+    {step === 'target' && <div className="wl-page" key="target">
+      {head(t('What weight do you want to reach?'), goal === 'lose' ? t('We follow it every weekend. You can skip it.') : t('Muscle adds weight slowly. You can skip it.'))}
+      <BigNumber value={S.targetW ?? null} onChange={v => update(s => { s.targetW = v || null })} unit={S.unit} placeholder={kg ? String(Math.round(goal === 'lose' ? kg * 0.9 : kg * 1.05)) : '70'} decimal />
+      {foot(true, S.targetW ? t('Continue') : t('Skip'))}
+    </div>}
+
+    {step === 'pace' && <div className="wl-page" key="pace">
+      {head(t('How fast do you want to lose it?'), t('Faster means fewer calories and more water.'))}
+      <Choice value={b.pace || null} onPick={pickThen(p => chooseGoal('lose', p))} options={PACES.map(p => ({
+        value: p.pace, label: t(p.label), sub: t(p.sub) + ' · ' + t('{0} L of water', fmtNum(waterFor(kgNow, 'lose', p.pace) / 1000)), side: kcal(energyFor('lose', p.pace)),
+      }))} />
+      {backOnly}
+    </div>}
+
+    {step === 'fuel' && <div className="wl-page" key="fuel">
+      {head(goal === 'gain' ? t('To build muscle you eat a little more') : t('To do both you eat a little less, with lots of protein'),
+        goal === 'gain' ? t('Heavier weights and fewer reps, and enough food to grow.') : t('Strength training keeps your muscle while the fat goes.'))}
+      <div className="wl-fuel">
+        <div><b>{e ? fmtNum(e.target) : '–'}</b><small>{t('kcal a day')}</small></div>
+        <div><b>{fmtNum(proteinTarget(kgNow, goal) || 0)} g</b><small>{t('Protein')}</small></div>
+        <div><b>{fmtNum(waterFor(kgNow, goal) / 1000)} L</b><small>{t('Water')}</small></div>
+      </div>
+      {foot()}
+    </div>}
+
+    {step === 'level' && <div className="wl-page" key="level">
+      {head(t('How much have you trained before?'), t('The plan starts where you are.'))}
+      <Choice value={a.levelPick} onPick={pickThen(v => setA(x => ({ ...x, levelPick: v, level: v === 'back' ? 'new' : v })))} options={[
+        { value: 'new', icon: 'sunrise', label: t('Never, I am just starting'), sub: t('Simple moves, learning the form first') },
+        { value: 'back', icon: 'repeat', label: t('I used to train, then stopped'), sub: t('An easy return, then up again') },
+        { value: 'some', icon: 'figureStrength', label: t('A few months'), sub: t('I know the basic moves') },
+        { value: 'exp', icon: 'trophy', label: t('A year or more'), sub: t('I train regularly') },
+      ]} />
+      {backOnly}
+    </div>}
+
+    {step === 'days' && <div className="wl-page" key="days">
+      {head(t('How many days a week can you train?'))}
+      <Choice value={a.days} onPick={pickThen(v => set('days', v))} options={[2, 3, 4, 5, 6].map(d => ({
+        value: d, label: t('{0} days', d), sub: d === 3 ? t('Best to start with') : d <= 2 ? t('The minimum that works') : d >= 5 ? t('For when you have the time') : null,
+      }))} />
+      {backOnly}
+    </div>}
+
+    {step === 'minutes' && <div className="wl-page" key="minutes">
+      {head(t('How long is one workout?'))}
+      <Choice value={a.minutes} onPick={pickThen(v => set('minutes', v))} options={[
+        { value: 30, icon: 'timer', label: t('About 30 minutes'), sub: t('4 exercises') },
+        { value: 45, icon: 'timer', label: t('About 45 minutes'), sub: t('5 exercises') },
+        { value: 60, icon: 'timer', label: t('An hour'), sub: t('6 exercises') },
+      ]} />
+      {backOnly}
+    </div>}
+
+    {step === 'where' && <div className="wl-page" key="where">
+      {head(t('Where do you train?'))}
+      <Choice value={a.where} onPick={pickThen(v => set('where', v))} options={[
+        { value: 'home', icon: 'house', label: t('At home'), sub: t('With what I have at home') },
+        { value: 'gym', icon: 'dumbbell', label: t('At the gym'), sub: t('I have a gym membership') },
+        { value: 'both', icon: 'repeat', label: t('Both'), sub: t('The gym, and home when I can’t go') },
+      ]} />
+      {backOnly}
+    </div>}
+
+    {step === 'gear' && <div className="wl-page" key="gear">
+      {head(t('What do you have at home?'), t('Tap everything you can use. Nothing ticked means body-weight exercises only.'))}
+      {HOME_GEAR.map(g => <div key={g.group}>
+        <div className="dly-slot-t">{t(g.group)}</div>
+        <div className="gear-grid">{g.items.map(i => {
+          const on = i.eq.every(x => a.equipment.includes(x))
+          return <button key={i.key} className={'gear-tile' + (on ? ' on' : '')} aria-pressed={on} onClick={() => set('equipment', withItem(a.equipment, i, !on))}>
+            <Icon name={i.icon} /><span>{t(i.label)}</span>{on && <Icon name="check" className="gear-ok" />}
           </button>
+        })}</div>
+      </div>)}
+      {foot()}
+    </div>}
+
+    {step === 'bells' && <div className="wl-page" key="bells">
+      {head(t('Which dumbbells do you have?'), t('Tap a weight once for each dumbbell you have. A single one is fine too.'))}
+      <div className="wz-bells">
+        {BELLS.map(w => {
+          const n = a.bells[w] || 0
+          return <div key={w} className={'wl-bell' + (n ? ' on' : '')}>
+            <button className="wl-bell-w" onClick={() => addBell(w, 1)}>{fmtNum(w)} kg{n ? <span className="wl-bell-n">×{n}</span> : null}</button>
+            {n > 0 && <button className="wl-bell-minus" aria-label={t('Remove one')} onClick={() => addBell(w, -1)}><Icon name="minus" /></button>}
+          </div>
         })}
       </div>
-      {!energyFor(GOALS[1]) && <div className="muted small">{t('Enter your age, height and weight to see the calories.')}</div>}
-      <div className="muted small" style={{ margin: '12px 0 6px' }}>{t('Your glass of water: what + adds')}</div>
-      <Segmented value={S.dailyGoals?.glass ?? 250} onChange={v => setGoal('glass', v)} options={[200, 250, 330, 500].map(ml => ({ value: ml, label: fmtNum(ml) + ' ml' }))} />
-      <div className="muted small" style={{ margin: '12px 0 6px' }}>{t('Water a day')}</div>
-      <Segmented value={S.dailyGoals?.water ?? 2500} onChange={v => setGoal('water', v)} options={[2000, 2500, 3000, 3500].map(ml => ({ value: ml, label: fmtNum(ml / 1000) + ' L' }))} />
-      <div className="muted small" style={{ marginTop: 8 }}>{t('You can change all of this later in Daily → My goals.')}</div>
-      <Button variant="primary" className="wl-go" onClick={() => setStep(5)}>{t('Continue')}</Button>
+      {foot(bellWeights.length > 0)}
     </div>}
 
-    {step === 5 && <div className="wl-page wl-intro" key="5">
-      {dots}
-      <div className="wl-logo done"><Icon name="sparkles" /></div>
-      <h2 className="wl-q">{t('Now your weekly plan')}</h2>
-      <p className="muted">{t('Six quick questions: goal, experience, days a week, time and the equipment you have. The coach builds the plan; after that it is one tap on Start every day.')}</p>
-      <Button variant="primary" className="wl-go" onClick={() => finish('/program')}>{t('Build my plan')}</Button>
-      <button className="linkbtn" onClick={() => finish('/home')}>{S.program ? t('Keep my current plan') : t('Later')}</button>
+    {step === 'water' && <div className="wl-page" key="water">
+      {head(t('Water'), t('Set for your weight and your goal. + adds one glass.'))}
+      <div className="muted small" style={{ margin: '4px 0 6px' }}>{t('Water a day')}</div>
+      <Segmented value={S.dailyGoals?.water ?? waterFor(kgNow, goal, b.pace)} onChange={v => setGoal('water', v)}
+        options={[...new Set([2000, 2500, 3000, 3500, 4000, S.dailyGoals?.water ?? waterFor(kgNow, goal, b.pace)])].sort((x, y) => x - y).map(ml => ({ value: ml, label: fmtNum(ml / 1000) + ' L' }))} />
+      <div className="muted small" style={{ margin: '14px 0 6px' }}>{t('Your glass of water: what + adds')}</div>
+      <Segmented value={S.dailyGoals?.glass ?? 250} onChange={v => setGoal('glass', v)} options={[200, 250, 330, 500].map(ml => ({ value: ml, label: fmtNum(ml) + ' ml' }))} />
+      <div className="muted small" style={{ marginTop: 8 }}>{t('You can change all of this later in Daily → My goals.')}</div>
+      {foot(true, t('Build my plan'))}
+    </div>}
+
+    {step === 'build' && <div className="wl-page wl-intro" key="build">
+      {!built ? <>
+        <div className="wl-spin" aria-hidden="true" />
+        <h2 className="wl-q">{t('Preparing your plan…')}</h2>
+        <ul className="wl-prep">
+          {PREP.map((p, i) => <li key={p} className={i < prep ? 'done' : i === prep ? 'now' : ''}><Icon name={i < prep ? 'checkCircle' : 'dot'} />{t(p)}</li>)}
+        </ul>
+      </> : <>
+        <div className="wl-logo done"><Icon name="checkCircle" /></div>
+        <h2 className="wl-q">{t('Your plan is ready, {0}!', who)}</h2>
+        <p className="muted">{t('{0} days a week. Every day, Start opens that day’s workout.', built.summary.days)}</p>
+        <div className="wl-week">
+          {built.schedule.map(([day, id]) => {
+            const r = built.routines.find(x => x.id === id)
+            return <div key={day} className="wl-day"><b>{t(DAYN[day])}</b><span>{r.name}</span><small className="muted">{t('{0} exercises', r.ex.length)}</small></div>
+          })}
+        </div>
+        <Button variant="primary" className="wl-go" onClick={finish}>{t('Let’s go')}</Button>
+      </>}
     </div>}
   </div>
 }

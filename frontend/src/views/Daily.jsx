@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO, fmtNum, uid, DAYS, weekOrder, weekStartOf, exerciseNameText } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
-import { lastBW } from '../lib/history.js'
+import { lastBW, effectiveRoutines } from '../lib/history.js'
 import {
   SLOTS, FOODS, dayOf, habitsForDay, dayProgress, habitStreak, history, completionRate,
   withDay, shiftIso, bmi, bmiBand, energy, goalsOf, foodTotals, toKg, suggest, glassOf,
@@ -176,8 +176,7 @@ export default function Daily() {
 
   return <div className="narrow dly">
     <div className="hdr">
-      <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Daily')}</h1><div className="sub">{t('Routine, food and activity')}</div></div>
+      <div style={{ flex: 1 }}><h1>{t('Daily')}</h1><div className="sub">{t('Routine, food and activity')}</div></div>
       <button className="iconbtn" onClick={profileSheet} aria-label={t('About you')}><Icon name="person" /></button>
     </div>
 
@@ -194,6 +193,16 @@ export default function Daily() {
         <Ring value={eaten.protein} goal={goals.protein || 0} color="var(--pink)" label={t('Protein')} text={fmtNum(Math.round(eaten.protein)) + 'g'} />
         <Ring value={water} goal={goals.water} color="var(--blue)" label={t('Water')} text={fmtNum(Math.round(water / 100) / 10) + 'L'} />
       </div>
+    </div>
+
+    {/* GearlyGym: the plan and the progress are a tap away from the day */}
+    <div className="dly-links">
+      <button className="card dly-link" onClick={() => nav('/plan')}>
+        <Icon name="calendar" /><span><b>{t('My plan')}</b><small>{effectiveRoutines(S, today)[0]?.name || t('Rest day')}</small></span><Icon name="chevronRight" className="muted" />
+      </button>
+      <button className="card dly-link" onClick={() => nav('/stats')}>
+        <Icon name="chartLine" /><span><b>{t('Progress')}</b><small>{t('{0} workouts', S.workouts.length)}</small></span><Icon name="chevronRight" className="muted" />
+      </button>
     </div>
 
     {/* Routine checklist, with the streak on top and two weeks of dots underneath */}
