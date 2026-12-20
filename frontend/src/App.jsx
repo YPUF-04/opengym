@@ -284,9 +284,9 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
+  const authed = user || isGuest
   const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps || (WELCOME && authed && !S.onboarded && !S.active)
 
-  const authed = user || isGuest
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
   if (!ready && !authed) return (
