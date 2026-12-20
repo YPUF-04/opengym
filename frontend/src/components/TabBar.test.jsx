@@ -84,7 +84,7 @@ describe('the connection dot on Home', () => {
 })
 
 // v1.3.11 icon sweep: one icon per concept. Every tab carries its name under the icon, Start is a
-// play button whether or not a session runs. Gearly: Daily took the Exercises tab, the library is under Plan.
+// play button whether or not a session runs. GearlyGym: Daily took the Exercises tab, the library is under Plan.
 describe('the tab icons and labels', () => {
   const icon = el => el.querySelector('svg')?.getAttribute('data-icon')
   const label = el => el.querySelector('span:last-child').textContent

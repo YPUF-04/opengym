@@ -10,6 +10,8 @@ import {
   withDay, shiftIso, bmi, bmiBand, energy, goalsOf, foodTotals, toKg, suggest,
 } from '../lib/daily.js'
 import { EXIDX } from '../lib/exercises.js'
+import { isFav, toggleFav } from '../lib/today.js'
+import QuickFoods, { logFood } from '../components/QuickFoods.jsx'
 import { exAvailable } from '../lib/equipment.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField, Row, Section, Segmented, TextField } from '../components/ui.jsx'
@@ -89,33 +91,52 @@ function HabitSheet({ habit, close }) {
 const habitSheet = habit => openSheet(close => <HabitSheet habit={habit} close={close} />)
 
 function FoodSheet({ iso, close }) {
+  const favs = useStore(s => Array.isArray(s.S.foodFavs) ? s.S.foodFavs : [])
   const [name, setName] = useState('')
   const [kcal, setKcal] = useState(null)
   const [protein, setProtein] = useState(null)
+  const [keep, setKeep] = useState(true)
   const [q, setQ] = useState('')
-  const add = f => {
-    editDay(iso, d => { d.food = [...(Array.isArray(d.food) ? d.food : []), { id: uid(), ...f }] })
-    toast(t('Added: {0}', f.name))
-  }
-  const list = FOODS.filter(f => !q || t(f.key).toLocaleLowerCase(dateLocale()).includes(q.toLocaleLowerCase(dateLocale())))
+  const lc = v => String(v).toLocaleLowerCase(dateLocale())
+  const list = FOODS.filter(f => !q || lc(t(f.key)).includes(lc(q)))
+  const mine = favs.filter(f => !q || lc(f.name).includes(lc(q)))
+  const pin = f => update(s => { s.foodFavs = toggleFav(s.foodFavs, f) })
   return <>
     <h3>{t('Add food')}</h3>
+    <div className="muted small" style={{ marginBottom: 8 }}>{t('One tap logs it for today.')}</div>
     <TextField value={q} onChange={e => setQ(e.target.value)} placeholder={t('Search common foods')} />
+    {!!mine.length && <>
+      <div className="g-lbl" style={{ margin: '12px 0 4px' }}>{t('My foods')}</div>
+      <div className="dly-foods">
+        {mine.map(f => <div key={f.name} className="dly-food mine">
+          <button className="dly-food-go" onClick={() => logFood(iso, f)}><span className="dly-food-plus"><Icon name="plus" /></span><span>{f.name}</span></button>
+          <span className="muted small">{fmtNum(f.kcal)} kcal · {fmtNum(f.protein)} g</span>
+          <button className="iconbtn" style={{ width: 28, height: 28, fontSize: 13 }} aria-label={t('Remove from my foods')} onClick={() => pin(f)}><Icon name="starFill" style={{ color: 'var(--yellow)' }} /></button>
+        </div>)}
+      </div>
+    </>}
+    <div className="g-lbl" style={{ margin: '12px 0 4px' }}>{t('Common foods')}</div>
     <div className="dly-foods">
-      {list.map(f => <button key={f.key} className="dly-food" onClick={() => add({ name: t(f.key), kcal: f.kcal, protein: f.protein })}>
-        <span>{t(f.key)}</span><span className="muted small">{f.kcal} kcal · {fmtNum(f.protein)} g</span>
+      {list.map(f => <button key={f.key} className="dly-food" onClick={() => logFood(iso, { name: t(f.key), kcal: f.kcal, protein: f.protein })}>
+        <span><span className="dly-food-plus"><Icon name="plus" /></span>{t(f.key)}</span><span className="muted small">{f.kcal} kcal · {fmtNum(f.protein)} g</span>
       </button>)}
     </div>
-    <div className="muted small" style={{ margin: '14px 0 6px' }}>{t('Or enter your own')}</div>
+    <div className="g-lbl" style={{ margin: '14px 0 6px' }}>{t('Your own food')}</div>
+    <div className="muted small" style={{ marginBottom: 6 }}>{t('e.g. My breakfast, jam on bread. Enter it once, then it is one tap on Home.')}</div>
     <TextField value={name} onChange={e => setName(e.target.value)} placeholder={t('Name')} maxLength={60} />
     <div className="row" style={{ gap: 8, marginTop: 8 }}>
       <label className="dly-num"><span className="muted small">kcal</span><NumberField value={kcal} onChange={setKcal} nullable decimal={false} /></label>
       <label className="dly-num"><span className="muted small">{t('Protein')} (g)</span><NumberField value={protein} onChange={setProtein} nullable /></label>
     </div>
-    <div style={{ height: 12 }} />
+    <div className="row" style={{ gap: 8, margin: '10px 0' }} onClick={() => setKeep(k => !k)}>
+      <Check checked={keep} onChange={() => setKeep(k => !k)} label={t('Save to my foods')} /><span>{t('Save to my foods')}</span>
+    </div>
     <Button variant="primary" onClick={() => {
       if (!name.trim() && !kcal && !protein) { toast(t('Enter a name or calories')); return }
-      add({ name: name.trim() || t('Food'), kcal: kcal || 0, protein: protein || 0 }); close()
+      const f = { name: name.trim() || t('Food'), kcal: kcal || 0, protein: protein || 0 }
+      logFood(iso, f)
+      if (keep && name.trim() && !isFav(getS(), f.name)) pin(f)
+      close()
     }}>{t('Add')}</Button>
     <div style={{ height: 8 }} /><Button onClick={close}>{t('Done')}</Button>
   </>
@@ -227,6 +248,7 @@ export default function Daily() {
       <Bar value={eaten.kcal} goal={goals.kcal} color="var(--orange)" />
       <div className="dly-stat"><span>{t('Protein')}</span><span><b>{fmtNum(eaten.protein)}</b>{goals.protein ? ' / ' + fmtNum(goals.protein) : ''} g</span></div>
       <Bar value={eaten.protein} goal={goals.protein} color="var(--pink)" />
+      {iso === today && <QuickFoods iso={iso} n={6} />}
       {goals.kcal ? <div className="muted small">{eaten.kcal <= goals.kcal ? t('{0} kcal left today', fmtNum(goals.kcal - eaten.kcal)) : t('{0} kcal over today', fmtNum(eaten.kcal - goals.kcal))}</div>
         : <div className="muted small">{t('Enter your height and age to get a calorie target.')}</div>}
       {(day.food || []).map(f => <div key={f.id} className="dly-fooditem">

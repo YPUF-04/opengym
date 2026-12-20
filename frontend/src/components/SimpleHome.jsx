@@ -1,4 +1,4 @@
-// Gearly's Home: only what you need each day, in plain words. The coach on top (set up a program,
+// GearlyGym's Home: only what you need each day, in plain words. The coach on top (set up a program,
 // or its check-ins), today's workout, today's weigh-in and goal, then water, calories, steps and
 // the weekly streak as tiles, each a tap away from its detail. The classic Home (views/Home.jsx)
 // is still there: Settings → Look & Home → Classic home.
@@ -9,13 +9,15 @@ import { t, dateLocale } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { effectiveRoutines, effectiveRoutineIds, lastBW, streakWeeks } from '../lib/history.js'
 import { weekTally } from '../lib/queue.js'
-import { dayOf, dayProgress, foodTotals, goalsOf, toKg, withDay, shiftIso } from '../lib/daily.js'
+import { dayOf, foodTotals, goalsOf, toKg, withDay, shiftIso } from '../lib/daily.js'
 import { reviewDue, nextCheck, buildProgram, applyProgram } from '../lib/program.js'
-import { glyphOf } from '../lib/glyphs.js'
-import { startFlow, bwSheet, goalSheet } from '../sheets.jsx'
+import { leftToday, todayScore, motivation, weighInDue, weeklyChange, pastReminder } from '../lib/today.js'
+import { beginWorkout, bwSheet, goalSheet } from '../sheets.jsx'
 import { foodSheet } from '../views/Daily.jsx'
 import Icon from './Icon.jsx'
-import { Button, NumberField } from './ui.jsx'
+import { Button, Check } from './ui.jsx'
+import QuickFoods from './QuickFoods.jsx'
+import { walkSheet } from './WalkSheet.jsx'
 import GetTheApp from './GetTheApp.jsx'
 import { MOBILE } from '../lib/mobile.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -23,17 +25,6 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 const update = (...a) => useStore.getState().update(...a)
 const toast = m => useUI.getState().toast(m)
 const editDay = (iso, mut) => update(s => { s.daily = withDay(s.daily, iso, mut) })
-
-function StepsSheet({ close }) {
-  const steps = useStore(s => dayOf(s.S, todayISO()).steps ?? null)
-  return <>
-    <h3>{t('Steps today')}</h3>
-    <div className="dly-field"><span>{t('Steps')}</span>
-      <NumberField value={steps} nullable decimal={false} placeholder="0" onChange={v => editDay(todayISO(), d => { d.steps = v || 0 })} /><i /></div>
-    <div className="ch-quick">{[1000, 2000, 5000].map(n => <button key={n} className="ch-q" onClick={() => editDay(todayISO(), d => { d.steps = (Number(d.steps) || 0) + n })}>+{fmtNum(n)}</button>)}</div>
-    <Button variant="primary" onClick={close}>{t('Done')}</Button>
-  </>
-}
 
 // The coach's line: set it up, a check-in question, or where the program stands.
 function CoachCard({ S, nav }) {
@@ -81,14 +72,39 @@ function CoachCard({ S, nav }) {
   </div>
 }
 
+// The evening reminder: the time Home starts saying what is left, and how to have the iPhone
+// itself remind you then (a web app cannot post a notification while it is closed).
+function ReminderSheet({ close }) {
+  const time = useStore(s => s.S.reminderTime) || '21:00'
+  return <>
+    <h3>{t('Evening reminder')}</h3>
+    <div className="muted small" style={{ marginBottom: 10 }}>{t('From this time Home shows what is still left today, on top.')}</div>
+    <div className="dly-field"><span>{t('Time')}</span>
+      <input type="time" className="g-time" value={time} onChange={e => update(s => { s.reminderTime = e.target.value || null })} /><i /></div>
+    <div className="g-lbl" style={{ margin: '14px 0 6px' }}>{t('Get a notification on your iPhone (once)')}</div>
+    <ol className="walk-help small">
+      <li>{t('Shortcuts app → Automation → + → Time of Day: {0}, Daily.', time)}</li>
+      <li>{t('Choose "Run Immediately".')}</li>
+      <li>{t('Add "Show Notification" with: GearlyGym: what is left today?')}</li>
+    </ol>
+    <div className="muted small">{t('Every evening your phone reminds you; open GearlyGym and the list shows exactly what is missing.')}</div>
+    <div style={{ height: 12 }} />
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>
+}
+const reminderSheet = () => useUI.getState().openSheet(close => <ReminderSheet close={close} />)
+
+const LEFT_ICON = { workout: 'dumbbell', habit: 'checkCircle', steps: 'steps', water: 'cloud', protein: 'bolt' }
+const LEFT_TINT = { workout: 'var(--acc)', habit: 'var(--teal)', steps: 'var(--teal)', water: 'var(--blue)', protein: 'var(--pink)' }
+
 export default function SimpleHome() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const today = todayISO()
+  const now = new Date()
   const day = dayOf(S, today)
   const bw = lastBW(S)
-  const weighedToday = bw?.d === today
   const kg = bw ? toKg(bw.w, S.unit) : null
   const goals = goalsOf(S, kg)
   const eaten = foodTotals(day.food)
@@ -96,50 +112,110 @@ export default function SimpleHome() {
   const steps = Number(day.steps) || 0
   const routines = effectiveRoutines(S, today)
   const doneToday = S.workouts.some(w => w.d === today)
-  const tasks = dayProgress(S, today)
+  const workout = { due: routines.length > 0, done: doneToday, active: !!S.active }
+  const left = leftToday({ S, iso: today, goals, workout })
+  const score = todayScore({ S, iso: today, goals, workout })
   const { done: wkDone, planned: wkPlanned } = weekTally(S, today)
   const streak = streakWeeks(S)
+  const [mKey, ...mArgs] = motivation({ score, streak, workoutDone: doneToday, hour: now.getHours(), seed: Math.floor(now.getTime() / 864e5) })
+  const askWeight = weighInDue(S.bodyweight, today)
+  const change = weeklyChange(S.bodyweight)
   const toGo = S.targetW && bw ? Math.abs(S.targetW - bw.w) : null
-  const startToday = () => { if (S.active) nav('/workout'); else if (routines.length) startFlow(effectiveRoutineIds(S, today)); else nav('/workout') }
+  const remindAt = S.reminderTime || '21:00'
+  const evening = pastReminder(remindAt, now)
+  const nEx = routines.reduce((n, r) => n + r.ex.length, 0)
+
+  // Start: whatever today asks for next. A workout starts guided (one exercise at a time),
+  // using today's weigh-in if there is one; no program yet opens the coach; otherwise a walk.
+  const go = S.active ? { label: t('Resume workout'), sub: S.active.name, icon: 'play', run: () => nav('/workout') }
+    : workout.due && !doneToday ? { label: t('Start'), sub: t('{0} · {1} exercises, guided step by step', routines.map(r => r.name).join(' + '), nEx), icon: 'play',
+      run: () => beginWorkout(effectiveRoutineIds(S, today), bw?.d === today ? bw.w : null, { view: 'focus' }) }
+    : !S.program && !S.routines.length ? { label: t('Set up my plan'), sub: t('A few questions, 2 minutes, then it is one tap every day'), icon: 'sparkles', run: () => nav('/program') }
+    : steps < goals.steps ? { label: t('Go for a walk'), sub: doneToday ? t('Workout done. {0} steps to your goal.', fmtNum(goals.steps - steps)) : t('Rest day. {0} steps to your goal.', fmtNum(goals.steps - steps)), icon: 'figureRun', run: () => walkSheet() }
+    : null
+
+  const act = item => {
+    if (item.kind === 'workout') go?.run()
+    else if (item.kind === 'habit') editDay(today, d => { d.done = { ...(d.done || {}), [item.id]: true } })
+    else if (item.kind === 'steps') walkSheet()
+    else if (item.kind === 'water') editDay(today, d => { d.water = (Number(d.water) || 0) + 250 })
+    else if (item.kind === 'protein') foodSheet(today)
+  }
+  const leftText = item => item.kind === 'workout' ? (item.active ? t('Finish the workout') : t('Workout: {0}', routines.map(r => r.name).join(' + ')))
+    : item.kind === 'habit' ? item.name
+    : item.kind === 'steps' ? t('{0} more steps', fmtNum(item.left))
+    : item.kind === 'water' ? t('{0} L more water', fmtNum(Math.round(item.left / 100) / 10))
+    : t('{0} g more protein', fmtNum(item.left))
+  const leftBtn = item => item.kind === 'water' ? t('+ Glass') : item.kind === 'workout' ? t('Start') : item.kind === 'steps' ? t('Steps') : item.kind === 'protein' ? t('Food') : null
+
+  const R = 46, C = 2 * Math.PI * R
 
   return <div className="narrow sh">
     <div className="hdr">
-      <div><h1>{user ? t('Hi {0}', user.name) : t('Hello')}</h1><div className="sub">{new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+      <div><h1>{user ? t('Hi {0}', user.name) : t('Hello')}</h1><div className="sub">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
     </div>
 
-    <CoachCard S={S} nav={nav} />
-
-    {/* Today's workout. Tapping the card opens the whole plan; the button starts it. */}
-    <div className="card sh-today" {...tappable(() => nav('/plan'))}>
-      <div className="lbl2">{t('Today')}</div>
-      {S.active ? <div className="sh-today-row">
-        <div className="sh-today-n">{S.active.name}</div>
-        <Button size="sm" variant="primary" icon="play" onClick={e => { e.stopPropagation(); nav('/workout') }}>{t('Resume')}</Button>
-      </div> : doneToday ? <div className="sh-today-row">
-        <div className="sh-today-n"><Icon name="checkCircle" style={{ color: 'var(--green)' }} /> {t('Workout done. Well done!')}</div>
-      </div> : routines.length ? <div className="sh-today-row">
-        <div style={{ minWidth: 0 }}>
-          <div className="sh-today-n"><Icon name={glyphOf(routines[0].emoji)} /> {routines.map(r => r.name).join(' + ')}</div>
-          <div className="muted small">{t('{0} exercises · not done yet', routines.reduce((n, r) => n + r.ex.length, 0))}</div>
+    {/* Today: a word to keep going, how much of the day is done, and the Start button */}
+    <div className="card g-hero">
+      <div className="g-hero-top">
+        <div className="g-ring" aria-label={t('{0}% of today done', score.pct)}>
+          <svg width="108" height="108" viewBox="0 0 108 108" aria-hidden="true">
+            <circle cx="54" cy="54" r={R} fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="9" />
+            <circle cx="54" cy="54" r={R} fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - score.pct / 100)} transform="rotate(-90 54 54)" style={{ transition: 'stroke-dashoffset .6s' }} />
+          </svg>
+          <div className="g-ring-v">{score.total ? score.pct + '%' : '–'}<small>{t('today')}</small></div>
         </div>
-        <Button size="sm" variant="primary" icon="play" className="sh-go" onClick={e => { e.stopPropagation(); startToday() }}>{t('Start')}</Button>
-      </div> : <div className="sh-today-row">
-        <div className="sh-today-n"><Icon name="moon" /> {t('Rest day')}</div>
-        <span className="muted small">{t('All workouts')} ›</span>
-      </div>}
+        <div className="g-hero-txt">
+          <div className="g-hero-m">{t(mKey, ...mArgs)}</div>
+          <div className="g-hero-s">{streak ? t('{0} week streak · {1} of {2} this week', streak, wkDone, wkPlanned || '–') : t('{0} of {1} this week', wkDone, wkPlanned || '–')}</div>
+        </div>
+      </div>
+      {go ? <button className="g-go" onClick={go.run}>
+        <span className="g-go-ic"><Icon name={go.icon} /></span>
+        <span className="g-go-t"><b>{go.label}</b><small>{go.sub}</small></span>
+        <Icon name="chevronRight" />
+      </button> : <div className="g-go done"><span className="g-go-ic"><Icon name="checkCircle" /></span><span className="g-go-t"><b>{t('All done for today')}</b><small>{t('Rest well, see you tomorrow.')}</small></span></div>}
     </div>
 
-    {/* Weigh-in: asked once a day, then the goal */}
-    {!weighedToday ? <div className="card sh-weigh" {...tappable(() => bwSheet())}>
+    {/* What is left today; from the reminder time on it says so */}
+    {left.length > 0 && <div className={'card g-left' + (evening ? ' late' : '')}>
+      <div className="row between" style={{ marginBottom: 4 }}>
+        <h2 style={{ margin: 0 }}>{evening ? t('It is {0}: {1} things left', remindAt, left.length) : t('Left today')}</h2>
+        <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 14 }} onClick={reminderSheet} aria-label={t('Evening reminder')}><Icon name="bell" /></button>
+      </div>
+      {left.map(item => <div key={item.kind + (item.id || '')} className="g-left-row">
+        <span className="lrow-i" style={{ background: LEFT_TINT[item.kind] }}><Icon name={LEFT_ICON[item.kind]} /></span>
+        <span className="g-left-n">{leftText(item)}</span>
+        {item.kind === 'habit' ? <Check checked={false} onChange={() => act(item)} label={item.name} />
+          : <Button size="sm" variant={item.kind === 'workout' ? 'primary' : 'tinted'} onClick={() => act(item)}>{leftBtn(item)}</Button>}
+      </div>)}
+    </div>}
+
+    <CoachCard S={S} nav={nav} />
+
+    {/* Food: one tap on a food logs it */}
+    <div className="card g-food">
+      <div className="row between">
+        <h2 style={{ margin: 0 }}>{t('What did you eat?')}</h2>
+        <span className="muted small" {...tappable(() => nav('/daily'))}><b>{fmtNum(eaten.kcal)}</b>{goals.kcal ? ' / ' + fmtNum(goals.kcal) : ''} kcal ›</span>
+      </div>
+      <div className="dly-bar" style={{ margin: '8px 0 10px' }}><span style={{ width: (goals.kcal ? Math.min(100, eaten.kcal / goals.kcal * 100) : 0) + '%', background: 'var(--orange)' }} /></div>
+      <QuickFoods iso={today} />
+    </div>
+
+    {/* Weight: asked every weekend, otherwise the goal and the week's change */}
+    {askWeight ? <div className="card sh-weigh g-weigh-ask" {...tappable(() => bwSheet())}>
       <Icon name="scale" />
-      <div style={{ flex: 1 }}><b>{t('How much do you weigh today?')}</b><div className="muted small">{bw ? t('Last time: {0}', fmtNum(bw.w) + ' ' + S.unit) : t('Step on the scale and tap here')}</div></div>
-      <Button size="sm" variant="tinted">{t('Enter')}</Button>
-    </div> : <div className="card sh-weigh" {...tappable(goalSheet)}>
+      <div style={{ flex: 1 }}><b>{t('Weekend weigh-in: how much do you weigh?')}</b><div className="muted small">{bw ? t('Last time: {0}', fmtNum(bw.w) + ' ' + S.unit) : t('Step on the scale and tap here')}</div></div>
+      <Button size="sm" variant="primary">{t('Enter')}</Button>
+    </div> : <div className="card sh-weigh" {...tappable(bw ? goalSheet : () => bwSheet())}>
       <Icon name="target" style={{ color: 'var(--yellow)' }} />
       <div style={{ flex: 1 }}>
-        <b>{fmtNum(bw.w)} {S.unit}</b>
-        <div className="muted small">{S.targetW ? (toGo < 0.05 ? t('Goal reached!') : t('Goal {0} · {1} to go', fmtNum(S.targetW) + ' ' + S.unit, fmtNum(toGo) + ' ' + S.unit)) : t('Tap to set a goal weight')}</div>
+        <b>{bw ? fmtNum(bw.w) + ' ' + S.unit : t('Enter your weight')}</b>
+        {change != null && <span className={'g-chg ' + (change < 0 ? 'dn' : change > 0 ? 'up' : '')}>{change > 0 ? '+' : ''}{fmtNum(change)} {S.unit} {t('this week')}</span>}
+        <div className="muted small">{!bw ? t('GearlyGym asks again every weekend') : S.targetW ? (toGo < 0.05 ? t('Goal reached!') : t('Goal {0} · {1} to go', fmtNum(S.targetW) + ' ' + S.unit, fmtNum(toGo) + ' ' + S.unit)) : t('Tap to set a goal weight')}</div>
       </div>
     </div>}
 
@@ -150,29 +226,27 @@ export default function SimpleHome() {
         <div className="dly-bar"><span style={{ width: Math.min(100, water / goals.water * 100) + '%', background: 'var(--blue)' }} /></div>
         <button className="sh-plus" onClick={() => { editDay(today, d => { d.water = (Number(d.water) || 0) + 250 }) }}><Icon name="plus" /> {t('Glass')}</button>
       </div>
-      <div className="sh-tile">
-        <div className="sh-tile-h" {...tappable(() => nav('/daily'))}><Icon name="flame" style={{ color: 'var(--orange)' }} />{t('Calories')}</div>
-        <div className="sh-tile-v" {...tappable(() => nav('/daily'))}>{fmtNum(eaten.kcal)}<small>{goals.kcal ? ' / ' + fmtNum(goals.kcal) : ''}</small></div>
-        <div className="dly-bar"><span style={{ width: (goals.kcal ? Math.min(100, eaten.kcal / goals.kcal * 100) : 0) + '%', background: 'var(--orange)' }} /></div>
-        <button className="sh-plus" onClick={() => foodSheet(today)}><Icon name="plus" /> {t('Food')}</button>
-      </div>
-      <div className="sh-tile" {...tappable(() => useUI.getState().openSheet(close => <StepsSheet close={close} />))}>
+      <div className="sh-tile" {...tappable(() => walkSheet())}>
         <div className="sh-tile-h"><Icon name="steps" style={{ color: 'var(--teal)' }} />{t('Steps')}</div>
         <div className="sh-tile-v">{fmtNum(steps)}<small> / {fmtNum(goals.steps)}</small></div>
         <div className="dly-bar"><span style={{ width: Math.min(100, steps / goals.steps * 100) + '%', background: 'var(--teal)' }} /></div>
-        <div className="muted small">{t('Tap to enter')}</div>
-      </div>
-      <div className="sh-tile" {...tappable(() => nav('/stats'))}>
-        <div className="sh-tile-h"><Icon name="flame" style={{ color: 'var(--orange)' }} />{t('Streak')}</div>
-        <div className="sh-tile-v">{streak}<small> {t('weeks')}</small></div>
-        <div className="dly-bar"><span style={{ width: (wkPlanned ? Math.min(100, wkDone / wkPlanned * 100) : 0) + '%', background: 'var(--acc)' }} /></div>
-        <div className="muted small">{t('{0} of {1} this week', wkDone, wkPlanned || '–')}</div>
+        <div className="muted small">{t('Walk or paste from Health')}</div>
       </div>
     </div>
 
+    <div className="card sh-row" {...tappable(() => nav('/plan'))}>
+      <span className="lrow-i" style={{ background: 'var(--acc)' }}><Icon name="calendar" /></span>
+      <div style={{ flex: 1 }}><b>{t('My weekly plan')}</b><div className="muted small">{routines.length ? t('Today: {0}', routines.map(r => r.name).join(' + ')) : t('Rest day today')}</div></div>
+      <Icon name="chevronRight" className="chev" />
+    </div>
     <div className="card sh-row" {...tappable(() => nav('/daily'))}>
       <span className="lrow-i" style={{ background: 'var(--teal)' }}><Icon name="checkCircle" /></span>
-      <div style={{ flex: 1 }}><b>{t('Daily tasks')}</b><div className="muted small">{tasks.total ? t('{0} of {1} done', tasks.done, tasks.total) : t('Water, vitamins, work: add your own')}</div></div>
+      <div style={{ flex: 1 }}><b>{t('Daily tasks')}</b><div className="muted small">{t('Water, vitamins, work: add your own')}</div></div>
+      <Icon name="chevronRight" className="chev" />
+    </div>
+    <div className="card sh-row" {...tappable(reminderSheet)}>
+      <span className="lrow-i" style={{ background: 'var(--indigo)' }}><Icon name="bell" /></span>
+      <div style={{ flex: 1 }}><b>{t('Evening reminder')}</b><div className="muted small">{t('At {0} you see what is left', remindAt)}</div></div>
       <Icon name="chevronRight" className="chev" />
     </div>
     <div className="card sh-row" {...tappable(() => nav('/challenges'))}>

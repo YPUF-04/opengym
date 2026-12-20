@@ -75,7 +75,7 @@ export function presetEquipment(preset) {
 }
 
 /**
- * Applies `equipment` to the state copy `s` in place: writes (or creates) the Gearly profile and
+ * Applies `equipment` to the state copy `s` in place: writes (or creates) the GearlyGym profile and
  * makes it the active filter, so everything that filters by equipment follows it.
  */
 export function saveMyEquipment(s, equipment, name) {
