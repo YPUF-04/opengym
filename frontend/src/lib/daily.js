@@ -129,21 +129,23 @@ export function bmr({ kg, cm, age, sex }) {
 // How much under or over your need each goal eats a day. Losing has a pace: easy, steady, fast.
 export const PACE = { easy: -300, steady: -500, fast: -750 }
 export const GAIN_KCAL = 300
+// Losing fat and building muscle at once (recomposition): a small cut with plenty of protein.
+export const RECOMP_KCAL = -250
 
 /** The day's energy need with activity, and the target for the goal (and, losing, its pace). */
 export function energy({ kg, cm, age, sex, activity, goal, pace }) {
   const base = bmr({ kg, cm, age, sex })
   if (base == null) return null
   const tdee = Math.round(base * (ACTIVITY.includes(Number(activity)) ? Number(activity) : 1.375))
-  const target = goal === 'lose' ? tdee + (PACE[pace] ?? PACE.steady) : goal === 'gain' ? tdee + GAIN_KCAL : tdee
+  const target = goal === 'lose' ? tdee + (PACE[pace] ?? PACE.steady) : goal === 'gain' ? tdee + GAIN_KCAL : goal === 'recomp' ? tdee + RECOMP_KCAL : tdee
   return { bmr: base, tdee, target: Math.max(1200, target) }
 }
 
-/** Protein a day in grams: 1.6 g/kg to keep, 2.0 while cutting or bulking. */
+/** Protein a day in grams: 1.6 g/kg to keep, 2.0 while cutting, bulking or doing both. */
 export function proteinTarget(kg, goal) {
   kg = num(kg)
   if (!kg) return null
-  return Math.round(kg * (goal === 'lose' || goal === 'gain' ? 2.0 : 1.6))
+  return Math.round(kg * (goal === 'lose' || goal === 'gain' || goal === 'recomp' ? 2.0 : 1.6))
 }
 
 /** Goals in force: what you set, otherwise worked out from the body (kcal, protein). */
@@ -284,4 +286,15 @@ export function suggest({ workouts, iso, available = () => true, exIndex, n = 6,
     if (out.length >= n) break
   }
   return out.slice(0, n)
+}
+
+/**
+ * A water goal (ml) for the body and goal: about 33 ml a kilo, more while losing (and more the
+ * faster), rounded to a quarter litre and kept between 2 and 4.5 litres.
+ */
+export function waterFor(kg, goal, pace) {
+  kg = num(kg)
+  const bonus = goal === 'lose' ? ({ fast: 750, steady: 500, easy: 250 }[pace] ?? 500) : goal === 'recomp' ? 500 : goal === 'gain' ? 250 : 0
+  const ml = (kg ? kg * 33 : 2200) + bonus
+  return Math.min(4500, Math.max(2000, Math.round(ml / 250) * 250))
 }

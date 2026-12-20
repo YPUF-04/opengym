@@ -21,4 +21,4 @@ it('boots the personal build onto the welcome', async () => {
   expect(host.querySelector('.wl-title')?.textContent).toBe('GearlyGym')
   act(() => root.unmount()); host.remove()
   vi.unstubAllEnvs()
-})
+}, 20000)

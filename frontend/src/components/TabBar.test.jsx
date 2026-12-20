@@ -84,14 +84,14 @@ describe('the connection dot on Home', () => {
 })
 
 // v1.3.11 icon sweep: one icon per concept. Every tab carries its name under the icon, Start is a
-// play button whether or not a session runs. GearlyGym: Daily took the Exercises tab, the library is under Plan.
+// play button whether or not a session runs. GearlyGym: Home, Daily (with the plan and progress), Start, Ranking and Profile.
 describe('the tab icons and labels', () => {
   const icon = el => el.querySelector('svg')?.getAttribute('data-icon')
   const label = el => el.querySelector('span:last-child').textContent
   it('labels every tab and uses one icon per concept', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
-    expect(tabs().map(icon)).toEqual(['house', 'calendar', 'play', 'checkCircle', 'chart'])
-    expect(tabs().map(label)).toEqual(['Home', 'Plan', 'Start', 'Daily', 'Stats'])
+    expect(tabs().map(icon)).toEqual(['house', 'checkCircle', 'play', 'trophy', 'personCircle'])
+    expect(tabs().map(label)).toEqual(['Home', 'Daily', 'Start', 'Ranking', 'Profile'])
 
     act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })
     expect(icon(tabs()[2])).toBe('play')
@@ -123,17 +123,18 @@ describe('the tab icons and labels', () => {
 describe('the tab a screen without its own lights', () => {
   const lit = () => tabs().filter(b => b.classList.contains('on')).map(b => b.textContent)
   it.each([
-    ['/history', 'Stats'], ['/structural-balance', 'Stats'], ['/progress-photos', 'Stats'], ['/measurements', 'Stats'],
-    ['/settings', 'Home'], ['/settings/units', 'Home'], ['/checkin', 'Home'], ['/muscles', 'Plan'], ['/library', 'Plan'],
+    ['/history', 'Daily'], ['/structural-balance', 'Daily'], ['/progress-photos', 'Daily'], ['/measurements', 'Daily'],
+    ['/plan', 'Daily'], ['/stats', 'Daily'], ['/settings', 'Profile'], ['/settings/units', 'Profile'], ['/checkin', 'Home'],
+    ['/muscles', 'Daily'], ['/library', 'Daily'], ['/program', 'Profile'], ['/challenges', 'Ranking'],
   ])('%s lights %s', (pathname, tab) => {
     where.loc = { pathname }
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     expect(lit()).toEqual([tab])
   })
 
-  it('Muscles opened from Stats lights Stats, the way its back button goes', () => {
+  it('Muscles opened from Stats lights Daily, where Stats lives', () => {
     where.loc = { pathname: '/muscles', state: { from: '/stats' } }
     act(() => { root.render(<TabBar onStart={() => {}} />) })
-    expect(lit()).toEqual(['Stats'])
+    expect(lit()).toEqual(['Daily'])
   })
 })

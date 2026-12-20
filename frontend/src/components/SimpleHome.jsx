@@ -138,6 +138,14 @@ export default function SimpleHome() {
   const evening = pastReminder(remindAt, now)
   const nEx = routines.reduce((n, r) => n + r.ex.length, 0)
   const hasOnline = !!S.online?.secret
+  // An account the admin deleted: forget it here too, so the setup opens again for a new one.
+  useEffect(() => {
+    const on = useStore.getState().S.online
+    if (!on?.secret || on.pending) return
+    rpc('gg_whoami', { p_secret: on.secret }).then(me => {
+      if (me === null) useStore.getState().update(s => { s.online = null; s.onboarded = null })
+    }).catch(() => { /* offline: keep it */ })
+  }, [hasOnline])
   useEffect(() => {
     if (!hasOnline) return
     syncSteps()

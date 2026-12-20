@@ -79,7 +79,7 @@ export function exerciseCount(minutes, phase = 1, extra = 0) {
 /** Sets and reps for the goal and level; later phases add a set to the first movements. */
 export function dose(goal, level, phase = 1) {
   const sets = (level === 'new' ? 2 : 3) + (phase >= 2 ? 1 : 0)
-  const reps = goal === 'lose' ? 15 : goal === 'gain' ? 10 : 12
+  const reps = goal === 'lose' ? 15 : goal === 'gain' || goal === 'recomp' ? 10 : 12
   return { sets: Math.min(5, sets), reps }
 }
 
