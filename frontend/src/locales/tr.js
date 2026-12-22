@@ -3408,4 +3408,13 @@ export default {
   'Test mode': 'Deneme modu',
   'Only you see this: finger snaps count instead of push-ups.': 'Bunu sadece sen görüyorsun: şınav yerine parmak şıklatma sayılır.',
   'Your plan: {0} days a week, stage {1}': 'Planın: haftada {0} gün, {1}. aşama',
+  'To lose fat: more reps, and every session ends with cardio.': 'Yağ yakmak için: daha çok tekrar, her antrenmanın sonunda kardiyo.',
+  'To lose fat: more reps and short rests.': 'Yağ yakmak için: daha çok tekrar ve kısa dinlenme.',
+  'To build muscle: the main lifts are heavy, 8 reps, with an extra set.': 'Kas yapmak için: ana hareketler ağır, 8 tekrar ve bir set fazla.',
+  'For both at once: heavy main lifts for 8 reps, lighter extras for 12.': 'İkisi birden için: ana hareketler ağır 8 tekrar, yardımcılar hafif 12 tekrar.',
+  'To stay fit: a balanced mix of strength in every session.': 'Formu korumak için: her antrenmanda dengeli bir güç karışımı.',
+  'Easy on the joints: no jumping, and low-impact cardio.': 'Eklemlerini korur: zıplama yok, kardiyo eklemleri yormayan türden.',
+  'As a beginner you start on the easier versions; the harder ones come with the next phases.': 'Yeni başladığın için kolay versiyonlarla başlıyorsun; zor olanlar sonraki aşamalarda geliyor.',
+  'Built around your dumbbells: {0} kg.': 'Dambıllarına göre kuruldu: {0} kg.',
+  'Short sessions: only the moves that matter most.': 'Kısa antrenmanlar: sadece en önemli hareketler.',
 }

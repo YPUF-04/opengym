@@ -2959,3 +2959,6 @@ button.gg-who-n{border:0;background:none;padding:0;color:inherit;font:inherit;fo
 @keyframes ggLogoDraw{to{stroke-dashoffset:0}}
 @keyframes ggLogoDrop{from{opacity:0;transform:translateY(-30px) scale(.7)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.gg-logo-g,.gg-logo-w{animation:none;stroke-dashoffset:0;opacity:1}}
+.wl-why{list-style:none;margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:var(--surface-2);display:flex;flex-direction:column;gap:7px;text-align:start;font-size:13.5px;line-height:1.35}
+.wl-why li{display:flex;gap:8px;align-items:flex-start}
+.wl-why li>svg{flex:none;margin-top:2px;color:var(--acc)}

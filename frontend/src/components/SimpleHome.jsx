@@ -44,7 +44,9 @@ function CoachCard({ S, nav }) {
     <Icon name="chevronRight" className="chev" />
   </div>
   const due = reviewDue(p, today)
-  const rebuild = (answers, phase, extraOpts = {}) => {
+  const rebuild = (given, phase, extraOpts = {}) => {
+    const st = useStore.getState().S, bw = lastBW(st)
+    const answers = { ...given, kg: bw ? toKg(bw.w, st.unit) : given.kg ?? null, height: st.bodyInfo?.height ?? given.height ?? null, age: st.bodyInfo?.age ?? given.age ?? null }
     const built = buildProgram(answers, phase, undefined, t)
     update(s => { applyProgram(s, answers, built, today, { phase, start: p.start, ...extraOpts }) })
     toast(t('Your program is ready'))

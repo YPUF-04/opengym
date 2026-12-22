@@ -179,7 +179,7 @@ export default function Welcome() {
     if (step !== 'build' || built) return
     if (prep < PREP.length) { const tm = setTimeout(() => setPrep(p => p + 1), 650); return () => clearTimeout(tm) }
     const equipment = equipmentFor(a.where)
-    const answers = { goal: goal || 'keep', level: a.level || 'new', days: a.days || 3, minutes: a.minutes || 45, equipment, dumbbells: hasBells ? bellWeights : [], where: a.where, extra: 0 }
+    const answers = { goal: goal || 'keep', level: a.level || 'new', days: a.days || 3, minutes: a.minutes || 45, equipment, dumbbells: hasBells ? bellWeights : [], where: a.where, extra: 0, kg: kgNow, height: b.height || null, age: b.age || null }
     const plan = buildProgram(answers, 1, undefined, t)
     update(s => {
       saveMyEquipment(s, equipment, t('My equipment'))
@@ -425,6 +425,7 @@ export default function Welcome() {
         <div className="wl-logo done"><Icon name="checkCircle" /></div>
         <h2 className="wl-q">{t('Your plan is ready, {0}!', who)}</h2>
         <p className="muted">{t('{0} days a week. Every day, Start opens that day’s workout.', built.summary.days)}</p>
+        {!!built.summary.why?.length && <ul className="wl-why">{built.summary.why.map(([k, ...args]) => <li key={k}><Icon name="sparkles" />{t(k, ...args)}</li>)}</ul>}
         <div className="wl-week">
           {built.schedule.map(([day, id]) => {
             const r = built.routines.find(x => x.id === id)
