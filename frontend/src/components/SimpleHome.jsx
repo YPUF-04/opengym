@@ -21,6 +21,7 @@ import QuickFoods from './QuickFoods.jsx'
 import { walkSheet } from './WalkSheet.jsx'
 import { rpc, mergeSteps, fromDay } from '../lib/online.js'
 import GetTheApp from './GetTheApp.jsx'
+import ObezHoca from './ObezHoca.jsx'
 import { MOBILE } from '../lib/mobile.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 
@@ -242,6 +243,8 @@ export default function SimpleHome() {
     <CoachCard S={S} nav={nav} />
 
     {/* Food: one tap on a food logs it */}
+    <ObezHoca hour={now.getHours()} goal={S.bodyInfo?.goal || null} eaten={eaten} goals={goals} water={water} steps={steps}
+      workoutDue={workout.due} workoutDone={doneToday} allDone={score.total > 0 && score.pct >= 100} seed={Math.floor(now.getTime() / 36e5)} />
     <div className="card g-food">
       <div className="row between">
         <h2 style={{ margin: 0 }}>{t('What did you eat?')}</h2>

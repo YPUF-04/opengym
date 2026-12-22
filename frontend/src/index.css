@@ -2845,3 +2845,14 @@ button.gg-who-n{border:0;background:none;padding:0;color:inherit;font:inherit;fo
 .gg-hero.st4 .gg-hero-aura{animation:heroAura 2.4s ease-in-out infinite}
 @keyframes heroAura{50%{opacity:.55}}
 @media (prefers-reduced-motion: reduce){.gg-hero.st4 .gg-hero-aura{animation:none}}
+
+/* Obez Hoca, the house coach: his face beside a speech bubble, a tap shows the next tip. */
+.obez{display:flex;gap:12px;align-items:center;cursor:pointer;-webkit-user-select:none;user-select:none}
+.obez-face{flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.obez-b{flex:1;min-width:0;position:relative;background:var(--surface-2);border-radius:16px;padding:10px 12px}
+.obez-b::before{content:"";position:absolute;inset-inline-start:-7px;top:22px;border:7px solid transparent;border-inline-end-color:var(--surface-2);border-inline-start:0}
+.obez-n{font-family:var(--font-display);font-weight:800;font-size:14px;letter-spacing:.01em;color:var(--acc)}
+.obez-n span{font-family:inherit;font-weight:500;font-size:11px;color:var(--label-3,#8a8a8a);margin-inline-start:6px}
+.obez-b p{margin:4px 0 0;font-size:14px;line-height:1.35;animation:obezIn .35s ease both}
+@keyframes obezIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.obez-b p{animation:none}}
