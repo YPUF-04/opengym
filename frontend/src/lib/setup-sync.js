@@ -34,7 +34,7 @@ export function applySetup(s, setup, t, today = todayISO()) {
   const kg = Number(setup.kg)
   if (kg > 0 && !(s.bodyweight || []).length) s.bodyweight = [{ d: today, w: kg, t: Date.now() }]
   if (isMap(setup.answers)) {
-    const answers = { ...setup.answers }
+    const answers = { ...setup.answers, kg: kg > 0 ? kg : setup.answers.kg ?? null, height: setup.bodyInfo?.height ?? setup.answers.height ?? null, age: setup.bodyInfo?.age ?? setup.answers.age ?? null }
     const equipment = Array.isArray(answers.equipment) ? answers.equipment : []
     saveMyEquipment(s, equipment, t('My equipment'))
     if (isMap(setup.dumbbellCounts) && Array.isArray(answers.dumbbells) && answers.dumbbells.length) {

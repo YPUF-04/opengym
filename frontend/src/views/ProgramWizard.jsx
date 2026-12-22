@@ -7,6 +7,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { todayISO, fmtNum, DAYN } from '../lib/format.js'
 import { lastBW } from '../lib/history.js'
+import { toKg } from '../lib/daily.js'
 import { buildProgram, applyProgram } from '../lib/program.js'
 import { GEAR, myProfile, gearOn, withItem, saveMyEquipment } from '../lib/gear.js'
 import { profileEquipment } from '../lib/equipment.js'
@@ -93,7 +94,8 @@ export default function ProgramWizard() {
   const last = step >= steps.length - 1
 
   const finish = () => {
-    const answers = { ...a, extra: prev.extra || 0 }
+    const st = useStore.getState().S, bw = lastBW(st)
+    const answers = { ...a, extra: prev.extra || 0, kg: bw ? toKg(bw.w, st.unit) : null, height: st.bodyInfo?.height || null, age: st.bodyInfo?.age || null }
     const built = buildProgram(answers, 1, undefined, t)
     useStore.getState().update(s => {
       saveMyEquipment(s, a.equipment, t('My equipment'))

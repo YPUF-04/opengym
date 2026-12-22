@@ -44,7 +44,9 @@ function CoachCard({ S, nav }) {
     <Icon name="chevronRight" className="chev" />
   </div>
   const due = reviewDue(p, today)
-  const rebuild = (answers, phase, extraOpts = {}) => {
+  const rebuild = (given, phase, extraOpts = {}) => {
+    const st = useStore.getState().S, bw = lastBW(st)
+    const answers = { ...given, kg: bw ? toKg(bw.w, st.unit) : given.kg ?? null, height: st.bodyInfo?.height ?? given.height ?? null, age: st.bodyInfo?.age ?? given.age ?? null }
     const built = buildProgram(answers, phase, undefined, t)
     update(s => { applyProgram(s, answers, built, today, { phase, start: p.start, ...extraOpts }) })
     toast(t('Your program is ready'))
@@ -67,7 +69,7 @@ function CoachCard({ S, nav }) {
   return <div className="card sh-coach ask">
     <div className="sh-coach-ic"><Icon name="sparkles" /></div>
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div className="sh-coach-t">{t('Coach: {0} days a week, stage {1}', p.answers?.days || 3, p.phase || 1)}</div>
+      <div className="sh-coach-t">{t('Your plan: {0} days a week, stage {1}', p.answers?.days || 3, p.phase || 1)}</div>
       <div className="muted small">{nc ? t('Next check-in on {0}', new Date(nc + 'T12:00:00').toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' })) : ''}</div>
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
         <Button size="sm" variant="tinted" icon="plus" onClick={e => { e.stopPropagation(); rebuild({ ...p.answers, extra: (p.answers?.extra || 0) + 1 }, p.phase || 1) }}>{t('More exercises')}</Button>

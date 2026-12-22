@@ -34,6 +34,30 @@ export const PATTERNS = {
   calves: ['0417', '3390'],
   cardio: ['0630', '3094', '1160', '0514', '3556'],
 }
+// Cardio that spares the knees and back (no jumping), for a heavier body or an older one.
+export const LOW_IMPACT = ['2138', '2141', '1161', '2259', '2258']
+// The hardest version of a movement; a beginner starts on the next one and meets these later.
+const HARD_FOR_NEW = new Set(['0032', '0043', '0652'])
+// Jumping moves, left out when the joints come first.
+const JUMPS = new Set(['3094', '1160', '0514', '3556'])
+
+/**
+ * What the body says about the plan: BMI from weight and height, and whether the joints come
+ * first (BMI 32 or more, 50 years or older, or 115 kg or more).
+ */
+export function profileOf({ kg, height, age } = {}) {
+  const w = Number(kg) || null, h = Number(height) || null, a = Number(age) || null
+  const bmi = w && h ? w / ((h / 100) ** 2) : null
+  return { bmi, joints: (bmi != null && bmi >= 32) || (a != null && a >= 50) || (w != null && w >= 115) }
+}
+
+/** Reps for the goal: the first two lifts of a session are the main ones, the rest are extras. */
+export function repsFor(goal, main) {
+  if (goal === 'gain' || goal === 'recomp') return main ? 8 : 12
+  if (goal === 'lose') return main ? 12 : 15
+  return main ? 10 : 12
+}
+
 // Held for time rather than counted (30 s to start).
 const HOLDS = new Set(['0463', '0715'])
 
@@ -89,8 +113,12 @@ export function dose(goal, level, phase = 1) {
  * the smaller moves change from session to session and every phase brings new ones, so the week
  * is not the same few exercises over and over.
  */
-export function pick(pattern, equipment, used = new Set(), turn = 0) {
-  const ok = (PATTERNS[pattern] || []).filter(id => { const ex = EXIDX[id]; return ex && !used.has(id) && eqAvailable(equipment, ex) })
+export function pick(pattern, equipment, used = new Set(), turn = 0, avoid = null) {
+  const list = avoid?.lowImpact && pattern === 'cardio' ? [...LOW_IMPACT, '0630'] : PATTERNS[pattern] || []
+  const fits = id => { const ex = EXIDX[id]; return ex && !used.has(id) && eqAvailable(equipment, ex) && !(avoid?.lowImpact && JUMPS.has(id)) }
+  let ok = list.filter(fits)
+  // A beginner skips the hardest version while something easier fits the equipment.
+  if (avoid?.beginner) { const easier = ok.filter(id => !HARD_FOR_NEW.has(id)); if (easier.length) ok = easier }
   return ok.length ? ok[turn % ok.length] : null
 }
 
@@ -107,26 +135,53 @@ export function buildProgram(answers, phase = 1, makeId = uid, label = x => x) {
   const sessions = splitFor(d, level, phase)
   const n = exerciseCount(minutes, phase, extra)
   const { sets, reps } = dose(goal, level, phase)
+  const body = profileOf(answers || {})
+  // A beginner's first two phases use the easier versions; the joints decide the cardio for good.
+  const avoid = { lowImpact: body.joints, beginner: level === 'new' && phase < 3 }
+  // Losing weight ends every session with a short cardio finish, when there is time for it.
+  const finisher = goal === 'lose' && minutes >= 30
   const byKey = {}
   const routines = []
   sessions.forEach((key, si) => {
     if (byKey[key]) return
     const used = new Set()
     const ex = []
+    const add = (pattern, id) => {
+      used.add(id)
+      const main = ex.length < 2
+      const holds = HOLDS.has(id)
+      ex.push({ id, sets: main ? Math.min(5, sets + (goal === 'gain' && phase >= 1 && level !== 'new' ? 1 : 0)) : Math.max(2, sets - 1),
+        reps: holds ? 30 : pattern === 'cardio' ? 20 : (answers?.goal ? repsFor(goal, main) : reps), weight: startWeight(id, dumbbells) })
+    }
     for (const pattern of SESSIONS[key]) {
       if (ex.length >= n) break
-      const id = pick(pattern, equipment, used, ex.length >= 2 ? (phase - 1) + si : 0)
-      if (!id) continue
-      used.add(id)
-      const holds = HOLDS.has(id)
-      ex.push({ id, sets: ex.length < 2 ? sets : Math.max(2, sets - 1), reps: holds ? 30 : pattern === 'cardio' ? 20 : reps, weight: startWeight(id, dumbbells) })
+      if (finisher && pattern === 'cardio') continue   // it comes last, below
+      const id = pick(pattern, equipment, used, ex.length >= 2 ? (phase - 1) + si : 0, avoid)
+      if (id) add(pattern, id)
     }
+    if (finisher) { const id = pick('cardio', equipment, used, si, avoid); if (id) add('cardio', id) }
     const r = { id: makeId(), name: label(NAMES[key]), emoji: GLYPH[key], ex, program: true }
     byKey[key] = r
     routines.push(r)
   })
   const schedule = DAYS_FOR[d].map((day, i) => [day, byKey[sessions[i]].id])
-  return { routines, schedule, summary: { days: d, split: sessions[0].startsWith('full') ? 'full' : d === 4 ? 'upperlower' : 'split', perSession: n, sets, reps, phase } }
+  return { routines, schedule, summary: { days: d, split: sessions[0].startsWith('full') ? 'full' : d === 4 ? 'upperlower' : 'split', perSession: n, sets, reps, phase, why: whyOf(answers || {}, body, minutes, finisher) } }
+}
+
+/** Why the plan looks the way it does, in a few lines the person can read: [key, ...args]. */
+export function whyOf(answers, body, minutes, finisher) {
+  const out = []
+  const g = answers.goal
+  if (g === 'lose') out.push([finisher ? 'To lose fat: more reps, and every session ends with cardio.' : 'To lose fat: more reps and short rests.'])
+  else if (g === 'gain') out.push(['To build muscle: the main lifts are heavy, 8 reps, with an extra set.'])
+  else if (g === 'recomp') out.push(['For both at once: heavy main lifts for 8 reps, lighter extras for 12.'])
+  else if (g === 'keep') out.push(['To stay fit: a balanced mix of strength in every session.'])
+  if (body.joints) out.push(['Easy on the joints: no jumping, and low-impact cardio.'])
+  if (answers.level === 'new') out.push(['As a beginner you start on the easier versions; the harder ones come with the next phases.'])
+  const bells = (answers.dumbbells || []).filter(Boolean)
+  if (bells.length) out.push(['Built around your dumbbells: {0} kg.', bells.join(', ')])
+  if (minutes <= 30) out.push(['Short sessions: only the moves that matter most.'])
+  return out
 }
 
 const DAY = 86400000
