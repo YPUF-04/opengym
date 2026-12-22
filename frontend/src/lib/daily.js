@@ -13,6 +13,7 @@
 // Everything here is pure, so the screen only renders what these return.
 
 import { isoOf } from './format.js'
+import { dateLocale } from './i18n-core.js'
 
 export const SLOTS = ['morning', 'afternoon', 'evening', 'any']
 export const ACTIVITY = [1.2, 1.375, 1.55, 1.725, 1.9]
@@ -293,8 +294,15 @@ export function suggest({ workouts, iso, available = () => true, exIndex, n = 6,
  * faster), rounded to a quarter litre and kept between 2 and 4.5 litres.
  */
 export function waterFor(kg, goal, pace) {
+  return waterParts(kg, goal, pace).total
+}
+/** How the water goal is made: the weight part (33 ml a kilo), the goal's extra, the total. */
+export function waterParts(kg, goal, pace) {
   kg = num(kg)
   const bonus = goal === 'lose' ? ({ fast: 750, steady: 500, easy: 250 }[pace] ?? 500) : goal === 'recomp' ? 500 : goal === 'gain' ? 250 : 0
-  const ml = (kg ? kg * 33 : 2200) + bonus
-  return Math.min(4500, Math.max(2000, Math.round(ml / 250) * 250))
+  const base = kg ? Math.round(kg * 33) : 2200
+  return { kg: kg || null, base, bonus, total: Math.min(4500, Math.max(2000, Math.round((base + bonus) / 250) * 250)) }
 }
+/** Litres for people: 3750 ml is "3,75 L", 3500 ml "3,5 L" (never rounded to 3,8). */
+export const litres = ml => fmtL(Math.round(Number(ml) || 0) / 1000)
+const fmtL = l => (Math.round(l * 100) / 100).toLocaleString(dateLocale(), { maximumFractionDigits: 2 })

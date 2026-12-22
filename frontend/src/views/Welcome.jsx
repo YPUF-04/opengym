@@ -13,13 +13,15 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { todayISO, fmtNum, DAYN } from '../lib/format.js'
-import { energy, toKg, proteinTarget, waterFor } from '../lib/daily.js'
+import { energy, toKg, proteinTarget, waterFor, waterParts, litres } from '../lib/daily.js'
 import { lastBW } from '../lib/history.js'
 import { rpc, newSecret, onlineError, cleanUsername } from '../lib/online.js'
 import { loginSheet, Password } from '../components/AccountLogin.jsx'
 import { buildProgram, applyProgram } from '../lib/program.js'
 import { GEAR, PRESETS, withItem, presetEquipment, saveMyEquipment } from '../lib/gear.js'
 import { withDumbbells } from '../lib/dumbbells.js'
+import { setupOf, applySetup } from '../lib/setup-sync.js'
+import { helloNext } from '../components/WelcomeBack.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, NumberField, Segmented, TextField } from '../components/ui.jsx'
 
@@ -112,7 +114,7 @@ export default function Welcome() {
   }, [clean, already])
 
   // The screens in order; the ones a goal or a choice does not need are left out.
-  const order = ['intro', 'sex', 'age', 'weight', 'height', 'activity', 'goal',
+  const order = ['intro', ...(already ? [] : ['account']), 'sex', 'age', 'weight', 'height', 'activity', 'goal',
     ...(goal && goal !== 'keep' ? ['target'] : []),
     ...(goal === 'lose' ? ['pace'] : goal === 'gain' || goal === 'recomp' ? ['fuel'] : []),
     'level', 'days', 'minutes', 'where', ...(a.where === 'home' ? ['gear'] : []), ...(hasBells ? ['bells'] : []),
@@ -186,7 +188,23 @@ export default function Welcome() {
     setBuilt(plan)
   }, [step, prep, built]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const finish = () => { update(s => { s.onboarded = new Date().toISOString() }); nav('/home', { replace: true }) }
+  // The answers go with the account, so a sign-in on another phone skips the questions.
+  const finish = () => {
+    update(s => { s.onboarded = new Date().toISOString() })
+    const st = useStore.getState().S
+    if (st.online?.secret) rpc('gg_setup_save', { p_secret: st.online.secret, p_setup: setupOf(st) }).catch(() => {})
+    helloNext('new')
+    nav('/home', { replace: true })
+  }
+  // Signed in: the saved answers come back and Home opens; an account without them answers once.
+  const signedIn = acct => {
+    setName(acct.name); setUname(acct.username || '')
+    if (acct.setup && typeof acct.setup === 'object') {
+      update(s => { applySetup(s, acct.setup, t) })
+      helloNext('back')
+      nav('/home', { replace: true })
+    } else go('sex')
+  }
 
   const head = (q, sub) => <>
     <div className="wz-progress wl-prog"><span style={{ width: ((at + 1) / order.length * 100) + '%' }} /></div>
@@ -209,28 +227,33 @@ export default function Welcome() {
       <div className="wl-logo"><Icon name="dumbbell" /></div>
       <p className="wl-hello">{t('Hello')} 👋</p>
       <h1 className="wl-title">GearlyGym</h1>
-      {already ? <p className="wl-sub">{t('Welcome back, {0}!', name || S.online?.name || '')}</p> : <>
-        <p className="wl-sub">{t('Create your account. Then a few questions, and your plan is ready.')}</p>
-        <div className="wl-form">
-          <TextField value={name} onChange={ev => setName(ev.target.value)} placeholder={t('Your name')} maxLength={40} autoComplete="given-name" />
-          <div className="wl-at"><span>@</span>
-            <input className="wl-at-in" value={clean} onChange={ev => setUname(ev.target.value)} placeholder={t('username')} maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" />
-          </div>
-          <div className="small wl-avail">
-            {clean.length < 3 ? t('3 to 20 letters, numbers, dot or underscore.')
-              : free === true ? <span className="ok"><Icon name="checkCircle" /> {t('Available')}</span>
-              : free === false ? <span className="no"><Icon name="xmark" /> {t('Taken')}</span> : '…'}
-          </div>
-          <Password value={pw} onChange={setPw} placeholder={t('Password (at least 6 characters)')} autoComplete="new-password" />
-          <Password value={pw2} onChange={setPw2} placeholder={t('Password again')} autoComplete="new-password" />
-        </div>
-      </>}
+      <p className="wl-sub">{already ? t('Welcome back, {0}!', name || S.online?.name || '') : t('Your plan, your meals and your friends in one place.')}</p>
       <div className="wl-theme">
         <span className="muted">{t('Theme')}</span>
         <Segmented value={S.theme === 'light' ? 'light' : 'dark'} onChange={v => update(s => { s.theme = v })} options={[{ value: 'dark', label: t('Dark') }, { value: 'light', label: t('Light') }]} />
       </div>
-      <Button variant="primary" className="wl-go" disabled={!already && (busy || !name.trim() || clean.length < 3 || free === false || pw.length < 6 || !pw2)} onClick={register}>{busy ? t('Saving…') : t('Start')}</Button>
-      {!already && <button className="linkbtn" onClick={() => loginSheet(acct => { setName(acct.name); setUname(acct.username || ''); go('sex') })}>{t('I already have an account: sign in')}</button>}
+      {already ? <Button variant="primary" className="wl-go" onClick={next}>{t('Start')}</Button> : <div className="wl-two">
+        <Button variant="primary" className="wl-go" onClick={next}>{t('New user')}</Button>
+        <Button className="wl-go wl-in" onClick={() => loginSheet(signedIn)}>{t('Sign in')}</Button>
+      </div>}
+    </div>}
+
+    {step === 'account' && <div className="wl-page wl-intro" key="account">
+      {head(t('Create your account'), t('Your name, a username and a password. Then a few questions, and your plan is ready.'))}
+      <div className="wl-form">
+        <TextField value={name} onChange={ev => setName(ev.target.value)} placeholder={t('Your name')} maxLength={40} autoComplete="given-name" />
+        <div className="wl-at"><span>@</span>
+          <input className="wl-at-in" value={clean} onChange={ev => setUname(ev.target.value)} placeholder={t('username')} maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" />
+        </div>
+        <div className="small wl-avail">
+          {clean.length < 3 ? t('3 to 20 letters, numbers, dot or underscore.')
+            : free === true ? <span className="ok"><Icon name="checkCircle" /> {t('Available')}</span>
+            : free === false ? <span className="no"><Icon name="xmark" /> {t('Taken')}</span> : '…'}
+        </div>
+        <Password value={pw} onChange={setPw} placeholder={t('Password (at least 6 characters)')} autoComplete="new-password" />
+        <Password value={pw2} onChange={setPw2} placeholder={t('Password again')} autoComplete="new-password" />
+      </div>
+      {foot(!(busy || !name.trim() || clean.length < 3 || free === false || pw.length < 6 || !pw2), busy ? t('Saving…') : t('Start'), register)}
     </div>}
 
     {step === 'sex' && <div className="wl-page" key="sex">
@@ -361,16 +384,34 @@ export default function Welcome() {
       {foot(bellWeights.length > 0)}
     </div>}
 
-    {step === 'water' && <div className="wl-page" key="water">
-      {head(t('Water'), t('Set for your weight and your goal. + adds one glass.'))}
-      <div className="muted small" style={{ margin: '4px 0 6px' }}>{t('Water a day')}</div>
-      <Segmented value={S.dailyGoals?.water ?? waterFor(kgNow, goal, b.pace)} onChange={v => setGoal('water', v)}
-        options={[...new Set([2000, 2500, 3000, 3500, 4000, S.dailyGoals?.water ?? waterFor(kgNow, goal, b.pace)])].sort((x, y) => x - y).map(ml => ({ value: ml, label: fmtNum(ml / 1000) + ' L' }))} />
-      <div className="muted small" style={{ margin: '14px 0 6px' }}>{t('Your glass of water: what + adds')}</div>
-      <Segmented value={S.dailyGoals?.glass ?? 250} onChange={v => setGoal('glass', v)} options={[200, 250, 330, 500].map(ml => ({ value: ml, label: fmtNum(ml) + ' ml' }))} />
-      <div className="muted small" style={{ marginTop: 8 }}>{t('You can change all of this later in Daily → My goals.')}</div>
-      {foot(true, t('Build my plan'))}
-    </div>}
+    {step === 'water' && (() => {
+      const wp = waterParts(kgNow, goal, b.pace)
+      const cur = S.dailyGoals?.water ?? wp.total
+      const glass = S.dailyGoals?.glass ?? 250
+      const bump = d => setGoal('water', Math.min(6000, Math.max(1000, cur + d)))
+      return <div className="wl-page" key="water">
+        {head(t('Water'), t('Worked out from your weight and your goal.'))}
+        <div className="wl-water">
+          <div className="wl-water-k">{cur === wp.total ? t('Recommended for you') : t('Your water goal')}</div>
+          <div className="wl-water-row">
+            <button className="wl-water-b" onClick={() => bump(-250)} aria-label={t('Less water')}><Icon name="minus" /></button>
+            <div className="wl-water-n"><b>{litres(cur)}</b><span>L</span></div>
+            <button className="wl-water-b" onClick={() => bump(250)} aria-label={t('More water')}><Icon name="plus" /></button>
+          </div>
+          <div className="wl-water-g">{t('About {0} glasses of {1} ml', Math.round(cur / glass), fmtNum(glass))}</div>
+          <div className="wl-water-why">
+            {wp.kg ? <span>{t('{0} kg × 33 ml = {1} L', fmtNum(Math.round(wp.kg)), litres(wp.base))}</span> : <span>{t('Without your weight: {0} L', litres(wp.base))}</span>}
+            {wp.bonus > 0 && <span>{goal === 'lose' ? t('+{0} L while you lose weight', litres(wp.bonus)) : t('+{0} L for your training', litres(wp.bonus))}</span>}
+            <span>{t('Rounded to a quarter litre: {0} L', litres(wp.total))}</span>
+          </div>
+          {cur !== wp.total && <button className="linkbtn small" onClick={() => setGoal('water', wp.total)}>{t('Back to the recommended {0} L', litres(wp.total))}</button>}
+        </div>
+        <div className="muted small" style={{ margin: '16px 0 6px' }}>{t('Your glass: + adds this much')}</div>
+        <Segmented value={glass} onChange={v => setGoal('glass', v)} options={[200, 250, 330, 500].map(ml => ({ value: ml, label: fmtNum(ml) + ' ml' }))} />
+        <div className="muted small" style={{ marginTop: 8 }}>{t('You can change all of this later in Daily → My goals.')}</div>
+        {foot(true, t('Build my plan'))}
+      </div>
+    })()}
 
     {step === 'build' && <div className="wl-page wl-intro" key="build">
       {!built ? <>

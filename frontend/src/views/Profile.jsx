@@ -10,12 +10,13 @@ import { fmtNum, todayISO } from '../lib/format.js'
 import { effectiveRoutines, lastBW, streakWeeks } from '../lib/history.js'
 import { goalsOf, toKg } from '../lib/daily.js'
 import { todayScore } from '../lib/today.js'
-import { rpc, rankOf, spiritOf, onlineError } from '../lib/online.js'
+import { rpc, rankOf, onlineError } from '../lib/online.js'
 import { squarePhoto } from '../lib/photo.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Row, Section, TextField } from '../components/ui.jsx'
 import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx'
-import Hero from '../components/Hero.jsx'
+import Flame from '../components/Flame.jsx'
+import { visitStreak } from '../lib/visits.js'
 import { adminSheet } from './OnlineChallenges.jsx'
 import { SecureAccount } from '../components/AccountLogin.jsx'
 import NotifyCard from '../components/NotifyCard.jsx'
@@ -65,7 +66,6 @@ export default function Profile() {
   const score = todayScore({ S, iso: today, goals, workout })
   const name = p?.name || S.online?.name || user?.name || ''
   const rk = rankOf(p?.xp || 0)
-  const sp = p ? spiritOf(p) : null
 
   const pickPhoto = async e => {
     const f = e.target.files?.[0]
@@ -119,14 +119,13 @@ export default function Profile() {
       <div><b>{p?.cheers ?? 0}</b><span>{t('cheers')}</span></div>
     </div>
 
-    {sp && <div className="gg-spirit">
-      <Hero color={sp.color} days={p.days} size={96} label={t(sp.name)} />
+    <div className="card gg-flame-card">
+      <Flame days={visitStreak(S.visits, todayISO())} size={44} />
       <div style={{ minWidth: 0 }}>
-        <div className="g-lbl">{t('Most like')}</div>
-        <b>{t(sp.name)}</b>
-        <div className="muted small">{t(sp.why)}</div>
+        <b>{t('Days in a row in GearlyGym')}</b>
+        <div className="muted small">{visitStreak(S.visits, todayISO()) > 0 ? t('Come back tomorrow so the flame keeps burning.') : t('Open GearlyGym every day and the flame grows.')}</div>
       </div>
-    </div>}
+    </div>
 
     <Section>
       {p?.admin && <Row icon="crown" iconTint="orange" title={t('Admin panel')} accessory="chevron" onClick={adminSheet} />}

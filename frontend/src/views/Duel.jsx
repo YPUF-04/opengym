@@ -12,9 +12,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { rpc, onlineError } from '../lib/online.js'
-import { createRepCounter } from '../lib/pushup.js'
+import { createRepCounter, createSnapCounter } from '../lib/pushup.js'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, Switch } from '../components/ui.jsx'
 import { Avatar } from '../components/Emblem.jsx'
 
 const toast = m => useUI.getState().toast(m)
@@ -68,7 +68,12 @@ export default function Duel() {
   const [d, setD] = useState(null)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
-  const [cam, setCam] = useState(null)      // null, 'starting', 'on', 'error'
+  const [cam, setCam] = useState(null)      // null, 'starting', 'loading' (the pose model), 'on', 'error'
+  const [why, setWhy] = useState(null)      // what the camera misses: 'body', 'hands', 'upright', 'bent'
+  // Test mode, for the admin: finger snaps on the microphone count instead of push-ups.
+  const isAdmin = !!S.online?.admin
+  const [snaps, setSnaps] = useState(false)
+  const snapMode = isAdmin && snaps
   const [count, setCount] = useState(0)
   const [flash, setFlash] = useState(false)
   const now = useServerClock(d)
@@ -111,11 +116,11 @@ export default function Duel() {
     if (!camOn || stop.current) return
     let cancelled = false
     setCam('starting')
-    import('../lib/pose.js').then(({ startPose }) => startPose(video.current, (lm, ms) => {
+    counter.current = snapMode ? createSnapCounter() : createRepCounter()
+    const onRep = (r, ms) => {
       const cur = dRef.current
       if (!cur) return
       const live = cur.state === 'live' && now() >= new Date(cur.start_at).getTime()
-      const r = counter.current.feed(lm, ms)
       if (cur.state === 'ready' && r.count >= 1 && !cur[cur.me + '_ready']) {
         counter.current.reset()
         beep(1046)
@@ -129,7 +134,15 @@ export default function Duel() {
           call('gg_duel_act', { p_id: cur.id, p_act: 'score', p_score: r.count }).then(setD).catch(() => {})
         }
       }
-    })).then(s => { if (cancelled) s(); else { stop.current = s; setCam('on') } })
+    }
+    const run = snapMode
+      ? import('../lib/snap.js').then(({ startSnaps }) => startSnaps((level, ms) => onRep(counter.current.feed(level, ms), ms)))
+      : import('../lib/pose.js').then(({ startPose }) => startPose(video.current, (lm, ms) => {
+        const r = counter.current.feed(lm, ms)
+        setWhy(w => (w === r.why ? w : r.why))
+        onRep(r, ms)
+      }, st => { if (!cancelled) setCam(st === 'video' ? 'loading' : 'on') }))
+    run.then(s => { if (cancelled) s(); else { stop.current = s; setCam('on') } })
       .catch(() => setCam('error'))
     return () => { cancelled = true }
   }, [camOn]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -175,6 +188,8 @@ export default function Duel() {
       <div className="dl-hero"><Icon name="boxing" /><b>{t('Push-up duel')}</b><span className="muted">{t('Whoever does the most push-ups in a minute wins. The camera counts.')}</span></div>
       <Button variant="primary" disabled={busy} onClick={() => { fresh(); act('gg_duel_find') }}>{t('Find an opponent')}</Button>
       <Button variant="tinted" disabled={busy} onClick={() => { fresh(); act('gg_duel_lobby') }}>{t('Create a lobby')}</Button>
+      {isAdmin && <label className="dl-test"><span><b>{t('Test mode')}</b><small className="muted">{t('Only you see this: finger snaps count instead of push-ups.')}</small></span>
+        <Switch checked={snaps} onChange={setSnaps} aria-label={t('Test mode')} /></label>}
       <div className="dl-join">
         <input inputMode="numeric" maxLength={4} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label={t('Lobby code')} />
         <Button disabled={busy || code.length !== 4} onClick={() => { fresh(); act('gg_duel_join', { p_code: code }) }}>{t('Join')}</Button>
@@ -209,15 +224,17 @@ export default function Duel() {
         <span className="dl-bar-me" /><span className="dl-bar-mid" />
         <b className="dl-n me">{mine}</b><b className="dl-n them">{theirs}</b>
       </div>}
-      <div className="dl-cam">
-        <video ref={video} playsInline muted />
-        {cam === 'starting' && <div className="dl-cam-msg">{t('Starting the camera…')}</div>}
+      {st === 'ready' && <p className="dl-tip"><Icon name="info" /> {snapMode ? t('Test mode: every finger snap counts as one push-up. Snap once to say you are ready.') : t('Put the phone on the floor in front of you, facing your head: your head, shoulders and hands must show. Do one push-up to say you are ready.')}</p>}
+      <div className={'dl-cam' + (snapMode ? ' snap' : '')}>
+        {snapMode ? <div className="dl-snap"><Icon name="speaker" /><b>{t('Snap your fingers')}</b></div> : <video ref={video} playsInline muted />}
+        {cam === 'starting' && <div className="dl-cam-msg">{snapMode ? t('Starting the microphone…') : t('Starting the camera…')}</div>}
+        {cam === 'loading' && <div className="dl-cam-pill">{t('Getting the push-up counter ready…')}</div>}
+        {cam === 'on' && !snapMode && why && <div className="dl-cam-pill warn">{why === 'hands' ? t('Keep your hands still on the floor') : why === 'upright' || why === 'bent' ? t('Get into the push-up position') : t('Head, shoulders and both hands must show')}</div>}
         {cam === 'error' && <div className="dl-cam-msg">{t('The camera did not start. Allow the camera for this site in Safari and try again.')}</div>}
         {st === 'live' && !started && <div className="dl-go"><Countdown until={d.start_at} now={now} /></div>}
         {started && <div className="dl-count">{count}</div>}
       </div>
       {st === 'ready' && <>
-        <p className="dl-tip"><Icon name="info" /> {t('Put the phone on the floor to your side, so your whole body shows. Do one push-up to say you are ready.')}</p>
         <div className="dl-ready">
           <span className={meReady ? 'ok' : ''}><Icon name={meReady ? 'checkCircle' : 'dot'} /> {t('You')}</span>
           <span className={themReady ? 'ok' : ''}><Icon name={themReady ? 'checkCircle' : 'dot'} /> {d[d.me === 'a' ? 'b' : 'a']?.name}</span>
