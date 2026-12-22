@@ -14,7 +14,8 @@ import { rpc, rankOf, spiritOf, onlineError } from '../lib/online.js'
 import { squarePhoto } from '../lib/photo.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Row, Section, TextField } from '../components/ui.jsx'
-import { Emblem, RankEmblem, AdminBadge, Avatar, SpiritEmblem } from '../components/Emblem.jsx'
+import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx'
+import Hero from '../components/Hero.jsx'
 import { adminSheet } from './OnlineChallenges.jsx'
 import { SecureAccount } from '../components/AccountLogin.jsx'
 
@@ -117,7 +118,7 @@ export default function Profile() {
     </div>
 
     {sp && <div className="gg-spirit">
-      <SpiritEmblem sp={sp} days={p.days} />
+      <Hero color={sp.color} days={p.days} size={96} label={t(sp.name)} />
       <div style={{ minWidth: 0 }}>
         <div className="g-lbl">{t('Most like')}</div>
         <b>{t(sp.name)}</b>

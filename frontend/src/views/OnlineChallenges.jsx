@@ -10,7 +10,8 @@ import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { ONLINE_KINDS, RANKS, SPIRIT_STAGES, rankOf, roman, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, spiritOf, cleanUsername } from '../lib/online.js'
 import Icon from '../components/Icon.jsx'
-import { Emblem, RankEmblem, AdminBadge, Avatar, SpiritEmblem } from '../components/Emblem.jsx'
+import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx'
+import Hero from '../components/Hero.jsx'
 import { Button, NumberField, Row, Section, Segmented, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 
@@ -163,7 +164,7 @@ function ProfileSheet({ id, close }) {
     <div className="gg-xpbar"><span style={{ width: rk.pct + '%', background: rk.color }} /></div>
     <div className="muted small">{fmtNum(p.xp)} XP · {rk.next ? t('{0} XP to {1}', fmtNum(rk.toNext), t(rk.next.key)) : t('Top rank. Legend!')}</div>
     <div className="gg-spirit">
-      <SpiritEmblem sp={sp} days={p.days} />
+      <Hero color={sp.color} days={p.days} size={96} label={t(sp.name)} />
       <div style={{ minWidth: 0 }}>
         <div className="g-lbl">{t('Most like')}</div>
         <b>{t(sp.name)}</b>
@@ -201,7 +202,7 @@ function LevelsSheet({ xp }) {
     <div className="g-lbl" style={{ margin: '16px 0 6px' }}>{t('Your spirit grows')}</div>
     <div className="muted small" style={{ marginBottom: 8 }}>{t('The more days you show up, the stronger your spirit. After a month it reaches its final form.')}</div>
     <div className="gg-levels">{SPIRIT_STAGES.map((st, i) => <div key={st.key} className="gg-level">
-      <Emblem color="#c6f432" icon="sparkles" size={40} stage={i + 1} glow={i >= 2} />
+      <Hero color="#c6f432" days={st.days} size={44} />
       <span><b>{t(st.key)}</b></span>
       <span className="muted small">{st.days ? t('{0} active days', st.days) : t('From day one')}</span>
     </div>)}</div>
