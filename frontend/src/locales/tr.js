@@ -3334,4 +3334,5 @@ export default {
   'Sugar is not a food group. I checked twice.': 'Şeker bir besin grubu değil. İki kere kontrol ettim.',
   'Slow is fine. I have been on a diet for twelve years, so I am the expert on patience.': 'Yavaş gitmek sorun değil. On iki yıldır diyetteyim, sabır konusunda uzmanım.',
   'Weigh in on the weekend, not every morning. The scale and I are not friends either.': 'Her sabah değil, hafta sonu tartıl. Tartıyla ben de pek anlaşamıyoruz.',
+  'Coach Obez is writing your diet plan': 'Obez Hoca diyet programını yazıyor',
 }

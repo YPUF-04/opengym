@@ -3337,4 +3337,5 @@ export default {
   'Sugar is not a food group. I checked twice.': 'Sugar is not a food group. I checked twice.',
   'Slow is fine. I have been on a diet for twelve years, so I am the expert on patience.': 'Slow is fine. I have been on a diet for twelve years, so I am the expert on patience.',
   'Weigh in on the weekend, not every morning. The scale and I are not friends either.': 'Weigh in on the weekend, not every morning. The scale and I are not friends either.',
+  'Coach Obez is writing your diet plan': 'Coach Obez is writing your diet plan',
 }

@@ -47,7 +47,7 @@ const ACTIVITY = [
 ]
 const BELLS = [1, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10, 12, 12.5, 15, 17.5, 20, 22.5, 25, 30]
 const HOME_GEAR = GEAR.filter(g => g.group !== 'Gym machines')
-const PREP = ['Working out your calories and water', 'Picking exercises for your equipment', 'Setting the sets and reps for your level', 'Building your week']
+const PREP = ['Working out your calories and water', 'Coach Obez is writing your diet plan', 'Picking exercises for your equipment', 'Setting the sets and reps for your level', 'Building your week']
 
 function Choice({ options, value, onPick }) {
   return <div className="wz-choices">
