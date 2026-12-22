@@ -216,15 +216,19 @@ self.addEventListener('push', e => {
       icon: 'icon-512.png',
       badge: 'icon-180.png',
       tag,
-      renotify: true
+      renotify: true,
+      // A same-site page to open on a tap (a poke opens the league); anything else is ignored.
+      data: { url: typeof data.url === 'string' && /^\.\/#\/[a-z/-]*$/.test(data.url) ? data.url : null }
     })
   })())
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()
+  const url = e.notification.data?.url || null
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(clients => {
     const c = clients.find(c => 'focus' in c)
-    return c ? c.focus() : self.clients.openWindow('./')
+    if (c) return (url && 'navigate' in c ? c.navigate(url).catch(() => c) : Promise.resolve(c)).then(w => (w || c).focus())
+    return self.clients.openWindow(url || './')
   }))
 })
 // The push service rotated the subscription (key change, expiry): subscribe again with the same

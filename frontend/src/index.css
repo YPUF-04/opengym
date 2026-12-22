@@ -2856,3 +2856,40 @@ button.gg-who-n{border:0;background:none;padding:0;color:inherit;font:inherit;fo
 .obez-b p{margin:4px 0 0;font-size:14px;line-height:1.35;animation:obezIn .35s ease both}
 @keyframes obezIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.obez-b p{animation:none}}
+
+/* Admin panel: a glance at the group, tabs, and one card per player that opens in place. */
+.gg-admin-hd{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px}
+.gg-admin-hd h3{margin:4px 0 0;font-family:var(--font-display);font-size:26px;font-weight:900;font-stretch:115%;letter-spacing:-.01em}
+.gg-admin-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.gg-admin-tiles>div{background:var(--surface-2);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.gg-admin-tiles b{font-family:var(--font-display);font-size:22px;font-weight:900;line-height:1}
+.gg-admin-tiles span{font-size:10.5px;color:var(--label-3,#8a8a8a);line-height:1.15}
+.gg-admin-tiles>.hot{background:#3a1f12;background:color-mix(in srgb,var(--hot,#ff5a1f) 22%,var(--surface-2))}
+.gg-admin-tiles>.hot b{color:var(--hot,#ff5a1f)}
+.gg-adp{background:var(--surface-2);border-radius:16px;margin-bottom:8px;overflow:hidden;transition:box-shadow .2s}
+.gg-adp.open{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.gg-adp-top{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;font:inherit;color:var(--label);text-align:start;cursor:pointer}
+.gg-adp-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.gg-adp-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gg-adp-ic{display:flex;gap:6px;color:var(--label-3,#8a8a8a);font-size:15px}
+.gg-adp-ic .on{color:var(--acc)}
+.gg-adp-body{padding:0 12px 12px}
+.gg-adp-body .gg-adm-names{margin-bottom:8px}
+.gg-adp-xp,.gg-adp-acts{display:flex;flex-wrap:wrap;gap:6px}
+.gg-adp-acts{margin-top:12px}
+.gg-adp-acts .danger{color:var(--red,#ff453a)}
+.gg-admin-test{display:flex;align-items:center;gap:12px}
+.gg-admin-test>svg{font-size:24px;color:var(--acc)}
+
+/* Poke: the finger nudges forward, and once more when it is sent. */
+.gg-poke{width:100%;margin-bottom:8px;gap:8px}
+.gg-poke-f{display:inline-block;animation:ggPoke 1.4s ease-in-out infinite}
+.gg-poke.done .gg-poke-f{animation:ggPoked .5s ease 1}
+@keyframes ggPoke{0%,60%,100%{transform:none}70%{transform:translateX(5px)}80%{transform:none}90%{transform:translateX(5px)}}
+@keyframes ggPoked{50%{transform:translateX(10px) scale(1.25)}}
+@media (prefers-reduced-motion: reduce){.gg-poke-f,.gg-poke.done .gg-poke-f{animation:none}}
+
+/* Profile: notifications on this phone. */
+.pf-notify-top{display:flex;align-items:center;gap:12px}
+.pf-notify-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);color:var(--acc);font-size:18px;flex:none}
+.pf-notify-steps{margin:10px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:1.45}

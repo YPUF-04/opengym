@@ -12,6 +12,7 @@ import { ONLINE_KINDS, RANKS, SPIRIT_STAGES, rankOf, roman, placed, boardLine, o
 import Icon from '../components/Icon.jsx'
 import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx'
 import Hero from '../components/Hero.jsx'
+import { poke, testPush } from '../lib/ggpush.js'
 import { Button, NumberField, Row, Section, Segmented, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 
@@ -183,8 +184,25 @@ function ProfileSheet({ id, close }) {
         <b>{fmtNum(fromStored(k, v))} <small className="muted">{t(UNIT[ONLINE_KINDS[k].unit])}</small></b></div>)}
     </>}
     <div style={{ height: 12 }} />
+    {!p.me && <PokeButton p={p} />}
     <Button onClick={close}>{t('Done')}</Button>
   </>
+}
+// "Dürt": a friendly nudge that lands as a notification on their phone.
+function PokeButton({ p }) {
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  return <Button variant="tinted" className={'gg-poke' + (done ? ' done' : '')} disabled={busy || done} onClick={async () => {
+    setBusy(true)
+    try {
+      const r = await poke(secretOf(), p.id)
+      setDone(true)
+      if (navigator.vibrate) navigator.vibrate(30)
+      toast(r.sent ? t('You poked {0}!', p.name) : t('{0} has notifications off, so they will not see it.', p.name))
+    } catch (e) {
+      toast(e.code === 'too soon' ? t('Wait a little: one poke every 10 minutes.') : e.code === 'too many' ? t('That is enough pokes for today.') : t('Could not send: {0}', e.message))
+    } finally { setBusy(false) }
+  }}><span className="gg-poke-f" aria-hidden="true">👉</span>{done ? t('Poked') : t('Poke {0}', p.name)}</Button>
 }
 export const profileSheet = id => openSheet(close => <ProfileSheet id={id} close={close} />)
 
@@ -274,63 +292,122 @@ function AdminSettings() {
   </div>
 }
 
-function AdminSheet({ close }) {
-  const [list, setList] = useState(null)
-  const [chs, setChs] = useState(null)
-  const [edit, setEdit] = useState({})
-  const [editU, setEditU] = useState({})
-  const load = () => Promise.all([call('gg_admin_players'), call('gg_admin_challenges')]).then(([p, c]) => { setList(p); setChs(c) }).catch(fail)
-  useEffect(() => { load() }, [])
-  return <>
-    <h3>{t('Admin panel')}</h3>
-    <div className="muted small" style={{ marginBottom: 10 }}>{t('Only you see this. Players cannot change their own name.')}</div>
-    <AdminSettings />
-    <AdminPhotos />
-    <div className="g-lbl" style={{ margin: '4px 0 6px' }}>{t('Players')}</div>
-    {!list ? <div className="muted">{t('Loading…')}</div> : list.map(p => <div key={p.id} className="gg-adm-row">
+// The admin panel: a header with the group at a glance, then four tabs. Players open into
+// their own card (name, @username, bonus XP, password, test message, remove).
+function AdminPlayer({ p, bell, open, onOpen, load }) {
+  const [name, setName] = useState(p.name)
+  const [user, setUser] = useState(p.username || '')
+  const changed = (name.trim() && name.trim() !== p.name) || (user.length >= 3 && user !== (p.username || ''))
+  const rk = rankOf(p.xp)
+  return <div className={'gg-adp' + (open ? ' open' : '')}>
+    <button className="gg-adp-top" onClick={onOpen} aria-expanded={open}>
+      <Avatar name={p.name} photo={p.photo} size={42} />
+      <span className="gg-adp-who"><b>{p.name}{p.admin && <> <AdminBadge small /></>}</b>
+        <span className="muted small">{p.username ? '@' + p.username + ' · ' : ''}{t(rk.key)} · {fmtNum(p.xp)} XP</span></span>
+      <span className="gg-adp-ic">
+        <Icon name={p.secured ? 'lock' : 'shield'} className={p.secured ? 'on' : ''} aria-label={p.secured ? t('Has a password') : t('No password yet')} />
+        <Icon name={bell ? 'bell' : 'bellSlash'} className={bell ? 'on' : ''} aria-label={bell ? t('Notifications on') : t('Notifications off')} />
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} />
+      </span>
+    </button>
+    {open && <div className="gg-adp-body">
       <div className="gg-adm-names">
-        <TextField value={edit[p.id] ?? p.name} onChange={e => setEdit(x => ({ ...x, [p.id]: e.target.value }))} maxLength={40} aria-label={t('Name')} />
-        <div className="wl-at sm"><span>@</span><input className="wl-at-in" value={editU[p.id] ?? p.username ?? ''} onChange={e => setEditU(x => ({ ...x, [p.id]: cleanUsername(e.target.value) }))} maxLength={20} autoCapitalize="none" aria-label={t('username')} /></div>
+        <TextField value={name} onChange={e => setName(e.target.value)} maxLength={40} aria-label={t('Name')} />
+        <div className="wl-at sm"><span>@</span><input className="wl-at-in" value={user} onChange={e => setUser(cleanUsername(e.target.value))} maxLength={20} autoCapitalize="none" aria-label={t('username')} /></div>
       </div>
-      <Button size="sm" variant="tinted" disabled={(edit[p.id] == null || edit[p.id].trim() === p.name || !edit[p.id].trim()) && (editU[p.id] == null || editU[p.id] === p.username || editU[p.id].length < 3)} onClick={async () => {
-        try {
-          await call('gg_admin_rename', { p_player: p.id, p_name: (edit[p.id] ?? p.name).trim(), p_username: editU[p.id] ?? p.username ?? '' })
-          toast(t('Name changed')); setEdit(x => ({ ...x, [p.id]: undefined })); setEditU(x => ({ ...x, [p.id]: undefined })); load()
-        } catch (e) { fail(e) }
-      }}>{t('Save')}</Button>
-      <span className={'gg-lock' + (p.secured ? ' on' : '')} title={p.secured ? t('Has a password') : t('No password yet')}><Icon name={p.secured ? 'lock' : 'shield'} /></span>
-      {p.secured && !p.admin && <button className="iconbtn" aria-label={t('Clear the password of {0}', p.name)} onClick={() => confirmSheet({
-        title: t('Clear the password of {0}?', p.name), message: t('For a friend who forgot it: they set a new one in Profile. Their scores stay.'),
-        confirmText: t('Clear'),
-        onConfirm: async () => { try { await call('gg_admin_clear_password', { p_player: p.id }); toast(t('Password cleared')); load() } catch (e) { fail(e) } },
-      })}><Icon name="key" /></button>}
-      {p.admin ? <span className="tag">{t('Admin')}</span>
-        : <button className="iconbtn" aria-label={t('Remove {0}', p.name)} onClick={() => confirmSheet({
+      <Button size="sm" variant="tinted" disabled={!changed} onClick={async () => {
+        try { await call('gg_admin_rename', { p_player: p.id, p_name: name.trim() || p.name, p_username: user }); toast(t('Name changed')); load() } catch (e) { fail(e) }
+      }}>{t('Save name')}</Button>
+      <div className="g-lbl" style={{ margin: '12px 0 6px' }}>{t('Bonus XP')}</div>
+      <div className="gg-adp-xp">{[-50, 50, 100, 250].map(x => <Button key={x} size="sm" variant={x > 0 ? 'tinted' : 'ghost'} onClick={async () => {
+        try { await call('gg_admin_bonus', { p_player: p.id, p_xp: x }); toast(t('{0} XP for {1}', (x > 0 ? '+' : '') + x, p.name)); load() } catch (e) { fail(e) }
+      }}>{x > 0 ? '+' + x : x}</Button>)}</div>
+      <div className="gg-adp-acts">
+        <Button size="sm" variant="ghost" disabled={!bell} onClick={() => sendTest(p.id, p.name)}><Icon name="bell" />{t('Test message')}</Button>
+        {p.secured && !p.admin && <Button size="sm" variant="ghost" onClick={() => confirmSheet({
+          title: t('Clear the password of {0}?', p.name), message: t('For a friend who forgot it: they set a new one in Profile. Their scores stay.'),
+          confirmText: t('Clear'),
+          onConfirm: async () => { try { await call('gg_admin_clear_password', { p_player: p.id }); toast(t('Password cleared')); load() } catch (e) { fail(e) } },
+        })}><Icon name="key" />{t('Clear password')}</Button>}
+        {!p.admin && <Button size="sm" variant="ghost" className="danger" onClick={() => confirmSheet({
           title: t('Remove {0}?', p.name), message: t('Their scores in every challenge are deleted. They can join again with a new name.'),
           confirmText: t('Remove'), danger: true,
           onConfirm: async () => { try { await call('gg_admin_remove', { p_player: p.id }); load() } catch (e) { fail(e) } },
-        })}><Icon name="trash" /></button>}
-    </div>)}
-    {list && <div className="g-lbl" style={{ margin: '14px 0 6px' }}>{t('Bonus XP')}</div>}
-    {(list || []).map(p => <div key={'b' + p.id} className="gg-adm-row">
-      <span style={{ flex: 1 }}>{p.name} <span className="muted small">{fmtNum(p.xp)} XP</span></span>
-      {[-50, 50, 100].map(x => <Button key={x} size="sm" variant={x > 0 ? 'tinted' : 'ghost'} onClick={async () => {
-        try { await call('gg_admin_bonus', { p_player: p.id, p_xp: x }); load() } catch (e) { fail(e) }
-      }}>{x > 0 ? '+' + x : x}</Button>)}
-    </div>)}
-    {list && <div className="muted small" style={{ marginTop: 4 }}>{t('{0} players', list.length)}</div>}
-    <div className="g-lbl" style={{ margin: '16px 0 6px' }}>{t('Challenges')}</div>
-    {(chs || []).map(c => <div key={c.code} className="gg-adm-row">
-      <span style={{ flex: 1, minWidth: 0 }}><b>{c.title}</b><span className="muted small"> · {c.code} · {t('{0} players', c.members)}</span></span>
-      <button className="iconbtn" aria-label={t('Delete {0}', c.title)} onClick={() => confirmSheet({
-        title: t('Delete this challenge?'), message: t('It is removed for everyone, with all scores.'), confirmText: t('Delete'), danger: true,
-        onConfirm: async () => { try { await call('gg_admin_delete_challenge', { p_code: c.code }); load() } catch (e) { fail(e) } },
-      })}><Icon name="trash" /></button>
-    </div>)}
-    {chs && !chs.length && <div className="muted small">{t('No challenges yet.')}</div>}
+        })}><Icon name="trash" />{t('Remove')}</Button>}
+      </div>
+    </div>}
+  </div>
+}
+
+async function sendTest(to, name) {
+  try {
+    const r = await testPush(secretOf(), to)
+    toast(r.sent ? t('Test message sent to {0}', name || t('you')) : t('{0} has no device with notifications on', name || t('You')))
+  } catch (e) { toast(t('Could not send: {0}', e.message)) }
+}
+
+function AdminSheet({ close }) {
+  const [tab, setTab] = useState('players')
+  const [list, setList] = useState(null)
+  const [chs, setChs] = useState(null)
+  const [bells, setBells] = useState([])
+  const [photos, setPhotos] = useState(0)
+  const [open, setOpen] = useState(null)
+  const load = () => Promise.all([call('gg_admin_players'), call('gg_admin_challenges'), call('gg_push_on').catch(() => null), call('gg_admin_photos').catch(() => [])])
+    .then(([p, c, b, ph]) => { setList(p); setChs(c); setBells(b?.players || []); setPhotos((ph || []).length) }).catch(fail)
+  useEffect(() => { load() }, [])
+  const me = useStore.getState().S.online
+  return <div className="gg-admin">
+    <div className="gg-admin-hd">
+      <AdminBadge />
+      <h3>{t('Admin panel')}</h3>
+      <div className="muted small">{t('Only you see this.')}</div>
+    </div>
+    <div className="gg-admin-tiles">
+      <div><b>{list ? list.length : '…'}</b><span>{t('players')}</span></div>
+      <div><b>{bells.length}</b><span>{t('notifications on')}</span></div>
+      <div><b>{chs ? chs.length : '…'}</b><span>{t('challenges')}</span></div>
+      <div className={photos ? 'hot' : ''}><b>{photos}</b><span>{t('photos waiting')}</span></div>
+    </div>
+    <Segmented value={tab} onChange={setTab} options={[
+      { value: 'players', label: t('Players') }, { value: 'notify', label: t('Notify') },
+      { value: 'rules', label: t('Rules') }, { value: 'games', label: t('Challenges') },
+    ]} />
+    <div style={{ height: 10 }} />
+    {tab === 'players' && <>
+      <AdminPhotos />
+      {!list ? <div className="muted">{t('Loading…')}</div> : list.map(p => <AdminPlayer key={p.id + ':' + p.name + ':' + (p.username || '') + ':' + p.xp} p={p} bell={bells.includes(p.id)}
+        open={open === p.id} onOpen={() => setOpen(o => o === p.id ? null : p.id)} load={load} />)}
+    </>}
+    {tab === 'notify' && <div className="gg-admin-notify">
+      <div className="card gg-admin-test">
+        <Icon name="bell" />
+        <div style={{ flex: 1, minWidth: 0 }}><b>{t('Send yourself a test')}</b><div className="muted small">{t('Checks that notifications reach your phone. Turn them on in Profile first.')}</div></div>
+        <Button size="sm" variant="tinted" onClick={() => sendTest(me?.id || null, null)}>{t('Send')}</Button>
+      </div>
+      <div className="g-lbl" style={{ margin: '12px 0 6px' }}>{t('Who gets notifications')}</div>
+      {(list || []).map(p => <div key={p.id} className="gg-adm-row">
+        <Avatar name={p.name} photo={p.photo} size={32} />
+        <span style={{ flex: 1, minWidth: 0 }}>{p.name}</span>
+        {bells.includes(p.id) ? <Button size="sm" variant="ghost" onClick={() => sendTest(p.id, p.name)}>{t('Test')}</Button>
+          : <span className="muted small">{t('off')}</span>}
+      </div>)}
+      <div className="muted small" style={{ marginTop: 8 }}>{t('On iPhone, friends add the site to the Home Screen and turn notifications on in their Profile.')}</div>
+    </div>}
+    {tab === 'rules' && <AdminSettings />}
+    {tab === 'games' && <>
+      {(chs || []).map(c => <div key={c.code} className="gg-adm-row">
+        <span style={{ flex: 1, minWidth: 0 }}><b>{c.title}</b><span className="muted small"> · {c.code} · {t('{0} players', c.members)}</span></span>
+        <button className="iconbtn" aria-label={t('Delete {0}', c.title)} onClick={() => confirmSheet({
+          title: t('Delete this challenge?'), message: t('It is removed for everyone, with all scores.'), confirmText: t('Delete'), danger: true,
+          onConfirm: async () => { try { await call('gg_admin_delete_challenge', { p_code: c.code }); load() } catch (e) { fail(e) } },
+        })}><Icon name="trash" /></button>
+      </div>)}
+      {chs && !chs.length && <div className="muted small">{t('No challenges yet.')}</div>}
+    </>}
     <div style={{ height: 12 }} />
     <Button onClick={close}>{t('Done')}</Button>
-  </>
+  </div>
 }
 export const adminSheet = () => openSheet(close => <AdminSheet close={close} />)
 

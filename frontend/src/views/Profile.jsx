@@ -18,6 +18,7 @@ import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx
 import Hero from '../components/Hero.jsx'
 import { adminSheet } from './OnlineChallenges.jsx'
 import { SecureAccount } from '../components/AccountLogin.jsx'
+import NotifyCard from '../components/NotifyCard.jsx'
 
 const toast = m => useUI.getState().toast(m)
 
@@ -94,6 +95,7 @@ export default function Profile() {
     </div>
 
     <SecureAccount me={who} onDone={load} />
+    {secret && <NotifyCard secret={secret} />}
 
     <div className="card pf-today">
       <div className="pf-ring" style={{ '--pct': score.pct }}><b>%{fmtNum(score.pct)}</b></div>
