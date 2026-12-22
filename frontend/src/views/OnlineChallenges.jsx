@@ -8,10 +8,10 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { ONLINE_KINDS, RANKS, SPIRIT_STAGES, rankOf, roman, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, spiritOf, cleanUsername } from '../lib/online.js'
+import { ONLINE_KINDS, RANKS, rankOf, roman, placed, boardLine, onlineError, rpc, newSecret, toStored, fromStored, cleanUsername } from '../lib/online.js'
 import Icon from '../components/Icon.jsx'
 import { Emblem, RankEmblem, AdminBadge, Avatar } from '../components/Emblem.jsx'
-import Hero from '../components/Hero.jsx'
+import Flame from '../components/Flame.jsx'
 import { poke, testPush } from '../lib/ggpush.js'
 import { Button, NumberField, Row, Section, Segmented, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
@@ -151,7 +151,6 @@ function ProfileSheet({ id, close }) {
   useEffect(() => { call('gg_profile', { p_player: id || null }).then(setP).catch(e => { fail(e); close() }) }, [id])
   if (!p) return <div className="muted" style={{ padding: 20, textAlign: 'center' }}>{t('Loading…')}</div>
   const rk = rankOf(p.xp)
-  const sp = spiritOf(p)
   const totals = Object.entries(p.totals || {}).filter(([k]) => ONLINE_KINDS[k]).sort((a, b) => b[1] - a[1])
   return <>
     <div className="gg-prof-top" style={{ '--rk': rk.color }}>
@@ -164,13 +163,9 @@ function ProfileSheet({ id, close }) {
     <div style={{ margin: '12px 0 8px' }}><RankEmblem xp={p.xp} size={56} /></div>
     <div className="gg-xpbar"><span style={{ width: rk.pct + '%', background: rk.color }} /></div>
     <div className="muted small">{fmtNum(p.xp)} XP · {rk.next ? t('{0} XP to {1}', fmtNum(rk.toNext), t(rk.next.key)) : t('Top rank. Legend!')}</div>
-    <div className="gg-spirit">
-      <Hero color={sp.color} days={p.days} size={96} label={t(sp.name)} />
-      <div style={{ minWidth: 0 }}>
-        <div className="g-lbl">{t('Most like')}</div>
-        <b>{t(sp.name)}</b>
-        <div className="muted small">{t(sp.why)}</div>
-      </div>
+    <div className="card gg-flame-card">
+      <Flame days={p.streak || 0} size={40} />
+      <div style={{ minWidth: 0 }}><b>{t('days in a row')}</b><div className="muted small">{t('Best run: {0} days', p.best_streak || 0)}</div></div>
     </div>
     <div className="gg-stats">
       <div><b>{p.streak}</b><span>{t('days in a row')}</span></div>
@@ -216,13 +211,6 @@ function LevelsSheet({ xp }) {
       <Emblem color={r.color} icon={i >= 6 ? 'crown' : i >= 3 ? 'medal' : 'shield'} size={40} glow={i >= 4} />
       <span><b>{t(r.key)}</b><small className="gg-roman">{t('Level')} {roman(i + 1)}</small></span>
       <span className="muted small">{fmtNum(r.xp)} XP</span>
-    </div>)}</div>
-    <div className="g-lbl" style={{ margin: '16px 0 6px' }}>{t('Your spirit grows')}</div>
-    <div className="muted small" style={{ marginBottom: 8 }}>{t('The more days you show up, the stronger your spirit. After a month it reaches its final form.')}</div>
-    <div className="gg-levels">{SPIRIT_STAGES.map((st, i) => <div key={st.key} className="gg-level">
-      <Hero color="#c6f432" days={st.days} size={44} />
-      <span><b>{t(st.key)}</b></span>
-      <span className="muted small">{st.days ? t('{0} active days', st.days) : t('From day one')}</span>
     </div>)}</div>
   </>
 }
@@ -357,7 +345,7 @@ function AdminSheet({ close }) {
     .then(([p, c, b, ph]) => { setList(p); setChs(c); setBells(b?.players || []); setPhotos((ph || []).length) }).catch(fail)
   useEffect(() => { load() }, [])
   const me = useStore.getState().S.online
-  return <div className="gg-admin">
+  return <div className="gg-adminp">
     <div className="gg-admin-hd">
       <AdminBadge />
       <h3>{t('Admin panel')}</h3>
@@ -570,12 +558,13 @@ export default function OnlineChallenges() {
     <button className="dl-hero dl-hero-btn" onClick={() => nav('/duel')}>
       <Icon name="boxing" /><b>{t('Push-up duel')}</b><span className="muted">{t('Find an opponent or open a lobby for a friend. 1 minute, the camera counts.')}</span>
     </button>
+    <div className="ch-explain muted small">{t('A challenge is a race over a few days: push-ups, plank, running or steps. Whoever starts it gets a 6-letter code to send to friends.')}</div>
     <div className="ch-actions">
       <button className="ch-big" onClick={() => openSheet(close => <CreateSheet close={close} onDone={reload} />)}>
         <Icon name="flag" /><b>{t('Start a challenge')}</b><span>{t('Push-ups, plank, running, steps')}</span>
       </button>
       <button className="ch-big" onClick={() => openSheet(close => <JoinSheet close={close} onDone={reload} />)}>
-        <Icon name="key" /><b>{t('Join with a code')}</b><span>{t('A friend sends you 6 letters')}</span>
+        <Icon name="key" /><b>{t('Join a friend\'s challenge')}</b><span>{t('Type the 6-letter code they sent')}</span>
       </button>
     </div>
     {err && <div className="card muted">{err} <Button size="sm" variant="ghost" onClick={reload}>{t('Try again')}</Button></div>}

@@ -31,7 +31,9 @@ describe('Welcome', () => {
     await act(async () => root.render(<Welcome />))
     await act(async () => btn('Light').click())
     expect(useStore.getState().S.theme).toBe('light')
-    // the app opens on making the account; Start makes it
+    // the app opens on two choices; New user goes to making the account, Start makes it
+    expect(btn('Sign in')).toBeTruthy()
+    await act(async () => btn('New user').click())
     await act(async () => type(host.querySelector('.wl-form input'), 'Yusuf'))
     await act(async () => type(host.querySelector('.wl-at-in'), 'Yusuf_04'))
     await wait(450)
@@ -104,6 +106,6 @@ describe('Welcome', () => {
     await go('Continue')
     await go('A year or more'); await go('4 days'); await go('An hour'); await go('At the gym')
     expect(host.textContent).not.toContain('What do you have at home?')
-    expect(host.textContent).toContain('Water a day')
+    expect(host.textContent).toContain('Recommended for you')
   }, 15000)
 })

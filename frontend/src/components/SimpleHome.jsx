@@ -10,7 +10,7 @@ import { t, dateLocale } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { effectiveRoutines, effectiveRoutineIds, lastBW, streakWeeks } from '../lib/history.js'
 import { weekTally } from '../lib/queue.js'
-import { dayOf, foodTotals, goalsOf, toKg, withDay, shiftIso, glassOf } from '../lib/daily.js'
+import { dayOf, foodTotals, goalsOf, toKg, withDay, shiftIso, glassOf, litres } from '../lib/daily.js'
 import { reviewDue, nextCheck, buildProgram, applyProgram } from '../lib/program.js'
 import { leftToday, todayScore, motivation, weighInDue, weeklyChange, pastReminder } from '../lib/today.js'
 import { beginWorkout, bwSheet, goalSheet } from '../sheets.jsx'
@@ -22,6 +22,8 @@ import { walkSheet } from './WalkSheet.jsx'
 import { rpc, mergeSteps, fromDay } from '../lib/online.js'
 import GetTheApp from './GetTheApp.jsx'
 import ObezHoca from './ObezHoca.jsx'
+import Flame from './Flame.jsx'
+import { withVisit, visitStreak } from '../lib/visits.js'
 import { MOBILE } from '../lib/mobile.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 
@@ -139,6 +141,11 @@ export default function SimpleHome() {
   const evening = pastReminder(remindAt, now)
   const nEx = routines.reduce((n, r) => n + r.ex.length, 0)
   const hasOnline = !!S.online?.secret
+  // Today counts for the flame as soon as Home opens.
+  useEffect(() => { if (!(S.visits || []).includes(today)) useStore.getState().update(s => { s.visits = withVisit(s.visits, today) }) }, [today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const flame = visitStreak(S.visits, today)
+  // GearlyGym shows the exercise animation big; once, for a phone set up with the small picture.
+  useEffect(() => { if (import.meta.env.VITE_PERSONAL === '1' && !S.gifFull) useStore.getState().update(s => { s.gifSize = 'full'; s.gifFull = true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // A duel that waits on you (a match found, a friend's lobby): asked every few seconds.
   const [duel, setDuel] = useState(null)
   useEffect(() => {
@@ -157,6 +164,7 @@ export default function SimpleHome() {
     if (!on?.secret || on.pending) return
     rpc('gg_whoami', { p_secret: on.secret }).then(me => {
       if (me === null) useStore.getState().update(s => { s.online = null; s.onboarded = null })
+      else if (me && !!me.admin !== !!useStore.getState().S.online?.admin) useStore.getState().update(s => { s.online = { ...s.online, admin: !!me.admin } })
     }).catch(() => { /* offline: keep it */ })
   }, [hasOnline])
   useEffect(() => {
@@ -186,7 +194,7 @@ export default function SimpleHome() {
   const leftText = item => item.kind === 'workout' ? (item.active ? t('Finish the workout') : t('Workout: {0}', routines.map(r => r.name).join(' + ')))
     : item.kind === 'habit' ? item.name
     : item.kind === 'steps' ? t('{0} more steps', fmtNum(item.left))
-    : item.kind === 'water' ? t('{0} L more water', fmtNum(Math.round(item.left / 100) / 10))
+    : item.kind === 'water' ? t('{0} L more water', litres(item.left))
     : t('{0} g more protein', fmtNum(item.left))
   const leftBtn = item => item.kind === 'water' ? t('+ Glass') : item.kind === 'workout' ? t('Start') : item.kind === 'steps' ? t('Steps') : item.kind === 'protein' ? t('Food') : null
 
@@ -196,7 +204,8 @@ export default function SimpleHome() {
     <div className="hdr">
       <div><h1>{S.online?.name || user?.name ? t('Hi {0}', S.online?.name || user.name) : t('Hello')}</h1><div className="sub">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       {/* top right: a push-up duel, the settings now live under Profile */}
-      <button className="sh-duel" onClick={() => nav('/duel')} aria-label={t('Push-up duel')}><Icon name="boxing" /><span>{t('Duel')}</span></button>
+      <span className="sh-hdr-r"><span className="sh-flame" title={t('{0} days in a row', flame)}><Flame days={flame} size={22} /></span>
+      <button className="sh-duel" onClick={() => nav('/duel')} aria-label={t('Push-up duel')}><Icon name="boxing" /><span>{t('Duel')}</span></button></span>
     </div>
     {duel && <button className="card sh-duel-note" onClick={() => nav('/duel')}>
       <Icon name="boxing" /><span><b>{duel.state === 'accept' ? t('Match found! Tap to be ready.') : t('A duel is waiting for you')}</b>
