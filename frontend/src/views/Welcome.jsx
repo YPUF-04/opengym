@@ -23,6 +23,7 @@ import { withDumbbells } from '../lib/dumbbells.js'
 import { setupOf, applySetup } from '../lib/setup-sync.js'
 import { helloNext } from '../components/WelcomeBack.jsx'
 import Icon from '../components/Icon.jsx'
+import GearlyLogo from '../components/GearlyLogo.jsx'
 import { Button, NumberField, Segmented, TextField } from '../components/ui.jsx'
 
 const update = (...a) => useStore.getState().update(...a)
@@ -224,7 +225,7 @@ export default function Welcome() {
     <div className="wl-bg" aria-hidden="true"><span /><span /><span /></div>
 
     {step === 'intro' && <div className="wl-page wl-intro" key="intro">
-      <div className="wl-logo"><Icon name="dumbbell" /></div>
+      <div className="wl-logo wl-mark"><GearlyLogo size={84} /></div>
       <p className="wl-hello">{t('Hello')} 👋</p>
       <h1 className="wl-title">GearlyGym</h1>
       <p className="wl-sub">{already ? t('Welcome back, {0}!', name || S.online?.name || '') : t('Your plan, your meals and your friends in one place.')}</p>
