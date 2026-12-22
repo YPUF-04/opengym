@@ -3369,4 +3369,6 @@ export default {
   'In Safari, tap Share, then Add to Home Screen.': 'Safari\'de Paylaş\'a, sonra Ana Ekrana Ekle\'ye dokun.',
   'Open GearlyGym from the Home Screen and turn this on.': 'GearlyGym\'i Ana Ekran\'dan aç ve bunu aç.',
   'This browser cannot show notifications.': 'Bu tarayıcı bildirim gösteremiyor.',
+  'Apple Health is optional. Only today\'s step count ever reaches GearlyGym: no other health data is read or sent, and you can stop any time.': 'Apple Sağlık isteğe bağlı. GearlyGym\'e sadece bugünkü adım sayın gelir: başka hiçbir sağlık verisi okunmaz ya da gönderilmez, istediğin an durdurabilirsin.',
+  'To stop, delete the automation in Shortcuts. Nothing else changes.': 'Durdurmak için Kestirmeler\'deki otomasyonu sil. Başka hiçbir şey değişmez.',
 }

@@ -3366,4 +3366,6 @@ export default {
   'In Safari, tap Share, then Add to Home Screen.': 'In Safari, tap Share, then Add to Home Screen.',
   'Open GearlyGym from the Home Screen and turn this on.': 'Open GearlyGym from the Home Screen and turn this on.',
   'This browser cannot show notifications.': 'This browser cannot show notifications.',
+  'Apple Health is optional. Only today\'s step count ever reaches GearlyGym: no other health data is read or sent, and you can stop any time.': 'Apple Health is optional. Only today\'s step count ever reaches GearlyGym: no other health data is read or sent, and you can stop any time.',
+  'To stop, delete the automation in Shortcuts. Nothing else changes.': 'To stop, delete the automation in Shortcuts. Nothing else changes.',
 }

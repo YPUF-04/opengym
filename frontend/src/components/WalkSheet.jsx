@@ -97,6 +97,7 @@ function AutoSteps() {
         <Button size="sm" icon="copy" onClick={() => copy(secret, t('My code'))}>{t('My code')}</Button>
       </div>
       <div className="muted small">{t('Your code is only yours: do not share it. GearlyGym adds the steps when you open it.')}</div>
+      <div className="muted small">{t('To stop, delete the automation in Shortcuts. Nothing else changes.')}</div>
     </>)}
   </div>
 }
@@ -117,6 +118,7 @@ function WalkSheet({ close }) {
     </div> : <Button variant="primary" icon="figureRun" onClick={walk.start}>{t('Start a walk')}</Button>}
 
     <div style={{ height: 8 }} />
+    <div className="walk-calm"><Icon name="lock" /><span>{t('Apple Health is optional. Only today\'s step count ever reaches GearlyGym: no other health data is read or sent, and you can stop any time.')}</span></div>
     <Button icon="copy" onClick={pasteSteps}>{t('Paste from Apple Health')}</Button>
     <button className="linkbtn small" style={{ marginTop: 6 }} onClick={() => setHelp(h => !h)}>{help ? t('Hide') : t('How do I set up the Health Shortcut? (once)')}</button>
     {help && <ol className="walk-help small">
