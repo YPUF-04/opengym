@@ -1,6 +1,7 @@
 // GearlyGym's first open: an animated hello (or a sign-in with username and password, for an
-// account made on another phone), then one question per screen. The account first: your name, a
-// username picked once (only the admin changes it later) and a password. Then you: sex, age, weight, height,
+// account made on another phone). The app opens on making the account: your name, a username
+// picked once (only the admin changes it later) and a password; Start makes it. Then one
+// question per screen about you: sex, age, weight, height,
 // how active you are. Then the goal, and the questions that goal needs (a target weight, how fast
 // to lose, what a muscle or a both-at-once plan eats), how long you have trained, how many days
 // and minutes, home or gym, and at home what you own, down to how many of each dumbbell. The
@@ -46,7 +47,7 @@ const ACTIVITY = [
 ]
 const BELLS = [1, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10, 12, 12.5, 15, 17.5, 20, 22.5, 25, 30]
 const HOME_GEAR = GEAR.filter(g => g.group !== 'Gym machines')
-const PREP = ['Working out your calories and water', 'Picking exercises for your equipment', 'Setting the sets and reps for your level', 'Building your week']
+const PREP = ['Working out your calories and water', 'Coach Obez is writing your diet plan', 'Picking exercises for your equipment', 'Setting the sets and reps for your level', 'Building your week']
 
 function Choice({ options, value, onPick }) {
   return <div className="wz-choices">
@@ -111,7 +112,7 @@ export default function Welcome() {
   }, [clean, already])
 
   // The screens in order; the ones a goal or a choice does not need are left out.
-  const order = ['intro', 'name', 'username', 'password', 'sex', 'age', 'weight', 'height', 'activity', 'goal',
+  const order = ['intro', 'sex', 'age', 'weight', 'height', 'activity', 'goal',
     ...(goal && goal !== 'keep' ? ['target'] : []),
     ...(goal === 'lose' ? ['pace'] : goal === 'gain' || goal === 'recomp' ? ['fuel'] : []),
     'level', 'days', 'minutes', 'where', ...(a.where === 'home' ? ['gear'] : []), ...(hasBells ? ['bells'] : []),
@@ -143,8 +144,8 @@ export default function Welcome() {
       next()
     } catch (e) {
       const m = String(e?.message || '')
-      if (/username taken/.test(m)) { setFree(false); toast(t('That username is taken. Pick another one.')); go('username') }
-      else if (/username invalid/.test(m)) { toast(t('3 to 20 letters, numbers, dot or underscore.')); go('username') }
+      if (/username taken/.test(m)) { setFree(false); toast(t('That username is taken. Pick another one.')) }
+      else if (/username invalid/.test(m)) toast(t('3 to 20 letters, numbers, dot or underscore.'))
       else toast(t('An internet connection is needed to make your account.'))
     } finally { setBusy(false) }
   }
@@ -208,46 +209,28 @@ export default function Welcome() {
       <div className="wl-logo"><Icon name="dumbbell" /></div>
       <p className="wl-hello">{t('Hello')} 👋</p>
       <h1 className="wl-title">GearlyGym</h1>
-      <p className="wl-sub">{t('Train, eat right and race your friends. Set it up once, then every day is one tap.')}</p>
-      <div className="wl-feats">
-        <span><Icon name="play" />{t('Start your day')}</span>
-        <span><Icon name="flame" />{t('Log food in one tap')}</span>
-        <span><Icon name="trophy" />{t('Ranks with friends')}</span>
-      </div>
+      {already ? <p className="wl-sub">{t('Welcome back, {0}!', name || S.online?.name || '')}</p> : <>
+        <p className="wl-sub">{t('Create your account. Then a few questions, and your plan is ready.')}</p>
+        <div className="wl-form">
+          <TextField value={name} onChange={ev => setName(ev.target.value)} placeholder={t('Your name')} maxLength={40} autoComplete="given-name" />
+          <div className="wl-at"><span>@</span>
+            <input className="wl-at-in" value={clean} onChange={ev => setUname(ev.target.value)} placeholder={t('username')} maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" />
+          </div>
+          <div className="small wl-avail">
+            {clean.length < 3 ? t('3 to 20 letters, numbers, dot or underscore.')
+              : free === true ? <span className="ok"><Icon name="checkCircle" /> {t('Available')}</span>
+              : free === false ? <span className="no"><Icon name="xmark" /> {t('Taken')}</span> : '…'}
+          </div>
+          <Password value={pw} onChange={setPw} placeholder={t('Password (at least 6 characters)')} autoComplete="new-password" />
+          <Password value={pw2} onChange={setPw2} placeholder={t('Password again')} autoComplete="new-password" />
+        </div>
+      </>}
       <div className="wl-theme">
         <span className="muted">{t('Theme')}</span>
         <Segmented value={S.theme === 'light' ? 'light' : 'dark'} onChange={v => update(s => { s.theme = v })} options={[{ value: 'dark', label: t('Dark') }, { value: 'light', label: t('Light') }]} />
       </div>
-      <Button variant="primary" className="wl-go" onClick={next}>{t('Create an account')}</Button>
-      <button className="linkbtn" onClick={() => loginSheet(acct => { setName(acct.name); setUname(acct.username || ''); go('sex') })}>{t('I already have an account: sign in')}</button>
-    </div>}
-
-    {step === 'name' && <div className="wl-page" key="name">
-      {head(t('What is your name?'), t('Your friends see it on the boards.'))}
-      <TextField autoFocus value={name} onChange={ev => setName(ev.target.value)} placeholder={t('e.g. Yusuf')} maxLength={40} disabled={already} />
-      {foot(!!name.trim())}
-    </div>}
-
-    {step === 'username' && <div className="wl-page" key="username">
-      {head(t('Pick a username'), t('You sign in with it. You pick it once; after that only the admin can change it.'))}
-      <div className="wl-at"><span>@</span>
-        <input className="wl-at-in" autoFocus value={clean} onChange={ev => setUname(ev.target.value)} placeholder="yusuf" maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" disabled={already} />
-      </div>
-      <div className="small wl-avail">
-        {already ? t('Already yours.') : clean.length < 3 ? t('3 to 20 letters, numbers, dot or underscore.')
-          : free === true ? <span className="ok"><Icon name="checkCircle" /> {t('Available')}</span>
-          : free === false ? <span className="no"><Icon name="xmark" /> {t('Taken')}</span> : '…'}
-      </div>
-      {foot(already || (clean.length >= 3 && free !== false))}
-    </div>}
-
-    {step === 'password' && <div className="wl-page" key="password">
-      {head(t('Pick a password'), t('With @{0} and this password you can sign in on any phone and keep everything.', clean || S.online?.username || ''))}
-      {already ? <div className="muted">{t('Already yours.')}</div> : <>
-        <Password value={pw} onChange={setPw} placeholder={t('Password (at least 6 characters)')} autoComplete="new-password" />
-        <Password value={pw2} onChange={setPw2} placeholder={t('Password again')} autoComplete="new-password" />
-      </>}
-      {foot(already || (pw.length >= 6 && !!pw2 && !busy), busy ? t('Saving…') : t('Create my account'), register)}
+      <Button variant="primary" className="wl-go" disabled={!already && (busy || !name.trim() || clean.length < 3 || free === false || pw.length < 6 || !pw2)} onClick={register}>{busy ? t('Saving…') : t('Start')}</Button>
+      {!already && <button className="linkbtn" onClick={() => loginSheet(acct => { setName(acct.name); setUname(acct.username || ''); go('sex') })}>{t('I already have an account: sign in')}</button>}
     </div>}
 
     {step === 'sex' && <div className="wl-page" key="sex">

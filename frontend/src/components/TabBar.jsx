@@ -32,7 +32,7 @@ export default function TabBar({ onStart }) {
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
   // GearlyGym: the plan and the progress live under Daily; settings and the coach under Profile.
-  const PARENT = { plan: 'daily', stats: 'daily', history: 'daily', 'structural-balance': 'daily', 'progress-photos': 'daily', measurements: 'daily', library: 'daily', muscles: 'daily', settings: 'profile', program: 'profile', checkin: 'home' }
+  const PARENT = { plan: 'daily', stats: 'daily', history: 'daily', 'structural-balance': 'daily', 'progress-photos': 'daily', measurements: 'daily', library: 'daily', muscles: 'daily', settings: 'profile', program: 'profile', checkin: 'home', duel: 'challenges' }
   const parent = PARENT[cur]
   const on = k => cur === k || parent === k
 

@@ -2778,3 +2778,120 @@ button.gg-who-n{border:0;background:none;padding:0;color:inherit;font:inherit;fo
 .pf-name{display:flex;align-items:center;gap:6px;justify-content:center}
 .pf-edit{width:30px;height:30px;font-size:14px}
 .wl-page .acc-pw{margin:0}
+.wl-form{display:flex;flex-direction:column;gap:8px;width:100%;text-align:start;margin-top:4px}
+.wl-form .wl-avail{margin:-2px 4px 2px}
+
+/* GearlyGym duel */
+.dl.flash{animation:dlFlash .3s 3}
+@keyframes dlFlash{50%{background:rgba(198,244,50,.25)}}
+.dl-home,.dl-stage{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}
+.dl-stage h2{font-family:var(--font-display);font-stretch:118%;font-weight:900;font-size:28px;margin:6px 0 0}
+.dl-hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px;border-radius:22px;background:#111;color:#fff;background:radial-gradient(100% 80% at 100% 0%,rgba(255,90,31,.4),transparent 60%),radial-gradient(90% 80% at 0% 100%,rgba(198,244,50,.25),transparent 60%),#111}
+.dl-hero>svg{font-size:44px;color:#c6f432}
+.dl-hero b{font-family:var(--font-display);font-stretch:118%;font-size:26px;font-weight:900;text-transform:uppercase}
+.dl-hero .muted{color:rgba(255,255,255,.7)}
+.dl-join{display:flex;gap:8px}
+.dl-join input{flex:1;min-width:0;height:48px;border-radius:12px;border:0;background:var(--surface-2);color:var(--label);font:inherit;font-size:22px;font-weight:800;letter-spacing:.4em;text-align:center}
+.dl-code{font-family:var(--font-display);font-stretch:125%;font-size:64px;font-weight:900;letter-spacing:.18em;color:var(--acc)}
+.dl-vs{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0}
+.dl-p{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;width:110px}
+.dl-p b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dl-p.me .gg-av{box-shadow:0 0 0 3px #30d158}
+.dl-p.them .gg-av{box-shadow:0 0 0 3px #ff453a}
+.dl-q{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);font-size:28px;font-weight:800}
+.dl-vs-t{font-family:var(--font-display);font-stretch:125%;font-weight:900;font-size:22px;color:var(--hot,#ff5a1f)}
+.dl-ring{width:110px;height:110px;margin:4px auto;border-radius:50%;display:grid;place-items:center;border:6px solid var(--acc);animation:dlPulse 1s infinite}
+@keyframes dlPulse{50%{transform:scale(1.06)}}
+.dl-cd{font-family:var(--font-display);font-weight:900;font-size:40px}
+.dl-big{height:64px;font-size:22px}
+.dl-bar{position:relative;height:34px;border-radius:99px;overflow:hidden;background:#ff453a}
+.dl-bar-me{position:absolute;inset:0 auto 0 0;width:var(--at);background:#30d158;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.dl-bar-mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:#fff;opacity:.9}
+.dl-n{position:absolute;top:50%;transform:translateY(-50%);font-weight:900;color:#fff;font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.dl-n.me{left:14px}.dl-n.them{right:14px}
+.dl-cam{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:52vh;margin:0 auto;width:100%}
+.dl-cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.dl-cam-msg{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:#fff;background:rgba(0,0,0,.55)}
+.dl-go,.dl-count{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-display);font-stretch:125%;font-weight:900;color:#c6f432;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+.dl-go .dl-cd{font-size:120px}
+.dl-count{font-size:96px;align-items:end;padding-bottom:16px;color:#fff}
+.dl-tip{display:flex;gap:8px;text-align:start;font-size:14px;color:var(--label-2);margin:0}
+.dl-ready{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.dl-ready .ok{color:#30d158;font-weight:700}
+.dl-left{font-family:var(--font-display);font-weight:900;font-size:22px}
+.dl-left .dl-cd{font-size:22px}
+.dl-result{font-size:40px !important;text-transform:uppercase}
+.dl-final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-stretch:118%;font-weight:900;font-size:56px}
+.dl-final .me{color:#30d158}.dl-final .them{color:#ff453a}
+.dl-hero-btn{width:100%;border:0;font:inherit;cursor:pointer;margin-bottom:12px}
+.gg-recs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gg-rec{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:14px;border:0;background:var(--surface-2);color:var(--label);font:inherit;cursor:pointer;text-align:center}
+.gg-rec svg{color:var(--hot,#ff5a1f);font-size:18px}
+.gg-rec b{font-family:var(--font-display);font-stretch:118%;font-weight:900;font-size:26px}
+.gg-rec span{font-size:11px;color:var(--label-2);line-height:1.2}
+.gg-rec small{font-weight:700;font-size:12px;margin-top:2px}
+.gg-levels{display:flex;flex-direction:column;gap:6px}
+.gg-level{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--surface-2)}
+.gg-level span{display:flex;flex-direction:column}
+.gg-level.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.gg-level.done{opacity:.6}
+.gg-spirit-em{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.sh-duel{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:99px;border:0;font:inherit;font-weight:800;cursor:pointer;color:#111;background:linear-gradient(135deg,#c6f432,#ff5a1f)}
+.sh-duel-note{display:flex;align-items:center;gap:12px;width:100%;border:0;font:inherit;color:var(--label);cursor:pointer;text-align:start;box-shadow:inset 0 0 0 2px var(--acc);animation:dlPulse 1.2s infinite}
+.sh-duel-note>svg:first-child{font-size:26px;color:var(--hot,#ff5a1f)}
+.sh-duel-note span{flex:1;display:flex;flex-direction:column}
+.gg-hero{display:flex;flex-direction:column;align-items:center;margin:0;flex:none}
+.gg-hero svg{overflow:visible;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+.gg-hero.st4 .gg-hero-aura{animation:heroAura 2.4s ease-in-out infinite}
+@keyframes heroAura{50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.gg-hero.st4 .gg-hero-aura{animation:none}}
+
+/* Obez Hoca, the house coach: his face beside a speech bubble, a tap shows the next tip. */
+.obez{display:flex;gap:12px;align-items:center;cursor:pointer;-webkit-user-select:none;user-select:none}
+.obez-face{flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.obez-b{flex:1;min-width:0;position:relative;background:var(--surface-2);border-radius:16px;padding:10px 12px}
+.obez-b::before{content:"";position:absolute;inset-inline-start:-7px;top:22px;border:7px solid transparent;border-inline-end-color:var(--surface-2);border-inline-start:0}
+.obez-n{font-family:var(--font-display);font-weight:800;font-size:14px;letter-spacing:.01em;color:var(--acc)}
+.obez-n span{font-family:inherit;font-weight:500;font-size:11px;color:var(--label-3,#8a8a8a);margin-inline-start:6px}
+.obez-b p{margin:4px 0 0;font-size:14px;line-height:1.35;animation:obezIn .35s ease both}
+@keyframes obezIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.obez-b p{animation:none}}
+
+/* Admin panel: a glance at the group, tabs, and one card per player that opens in place. */
+.gg-admin-hd{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px}
+.gg-admin-hd h3{margin:4px 0 0;font-family:var(--font-display);font-size:26px;font-weight:900;font-stretch:115%;letter-spacing:-.01em}
+.gg-admin-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.gg-admin-tiles>div{background:var(--surface-2);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.gg-admin-tiles b{font-family:var(--font-display);font-size:22px;font-weight:900;line-height:1}
+.gg-admin-tiles span{font-size:10.5px;color:var(--label-3,#8a8a8a);line-height:1.15}
+.gg-admin-tiles>.hot{background:#3a1f12;background:color-mix(in srgb,var(--hot,#ff5a1f) 22%,var(--surface-2))}
+.gg-admin-tiles>.hot b{color:var(--hot,#ff5a1f)}
+.gg-adp{background:var(--surface-2);border-radius:16px;margin-bottom:8px;overflow:hidden;transition:box-shadow .2s}
+.gg-adp.open{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.gg-adp-top{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;font:inherit;color:var(--label);text-align:start;cursor:pointer}
+.gg-adp-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.gg-adp-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gg-adp-ic{display:flex;gap:6px;color:var(--label-3,#8a8a8a);font-size:15px}
+.gg-adp-ic .on{color:var(--acc)}
+.gg-adp-body{padding:0 12px 12px}
+.gg-adp-body .gg-adm-names{margin-bottom:8px}
+.gg-adp-xp,.gg-adp-acts{display:flex;flex-wrap:wrap;gap:6px}
+.gg-adp-acts{margin-top:12px}
+.gg-adp-acts .danger{color:var(--red,#ff453a)}
+.gg-admin-test{display:flex;align-items:center;gap:12px}
+.gg-admin-test>svg{font-size:24px;color:var(--acc)}
+
+/* Poke: the finger nudges forward, and once more when it is sent. */
+.gg-poke{width:100%;margin-bottom:8px;gap:8px}
+.gg-poke-f{display:inline-block;animation:ggPoke 1.4s ease-in-out infinite}
+.gg-poke.done .gg-poke-f{animation:ggPoked .5s ease 1}
+@keyframes ggPoke{0%,60%,100%{transform:none}70%{transform:translateX(5px)}80%{transform:none}90%{transform:translateX(5px)}}
+@keyframes ggPoked{50%{transform:translateX(10px) scale(1.25)}}
+@media (prefers-reduced-motion: reduce){.gg-poke-f,.gg-poke.done .gg-poke-f{animation:none}}
+
+/* Profile: notifications on this phone. */
+.pf-notify-top{display:flex;align-items:center;gap:12px}
+.pf-notify-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);color:var(--acc);font-size:18px;flex:none}
+.pf-notify-steps{margin:10px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:1.45}
+.walk-calm{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4;color:var(--label-2,#bdbdbd);background:var(--surface-2);border-radius:12px;padding:9px 11px;margin-bottom:8px}
+.walk-calm>svg{flex:none;margin-top:2px;color:var(--acc)}
