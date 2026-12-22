@@ -3462,4 +3462,5 @@ export default {
   'Head, shoulders and both hands must show': 'Head, shoulders and both hands must show',
   'Test mode': 'Test mode',
   'Only you see this: finger snaps count instead of push-ups.': 'Only you see this: finger snaps count instead of push-ups.',
+  'Your plan: {0} days a week, stage {1}': 'Your plan: {0} days a week, stage {1}',
 }

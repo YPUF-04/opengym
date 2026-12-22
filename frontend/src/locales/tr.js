@@ -3407,4 +3407,5 @@ export default {
   'Head, shoulders and both hands must show': 'Kafan, omuzların ve iki elin görünsün',
   'Test mode': 'Deneme modu',
   'Only you see this: finger snaps count instead of push-ups.': 'Bunu sadece sen görüyorsun: şınav yerine parmak şıklatma sayılır.',
+  'Your plan: {0} days a week, stage {1}': 'Planın: haftada {0} gün, {1}. aşama',
 }
