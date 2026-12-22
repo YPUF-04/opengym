@@ -49,6 +49,7 @@ import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
 import WelcomeBack from './components/WelcomeBack.jsx'
 import { PERSONAL as PERSONAL_BUILD } from './lib/demo.js'
+import { startFeed } from './lib/hd-feed.js'
 
 // Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
@@ -140,6 +141,8 @@ function Shell() {
   const permSteps = useStore(s => s.permSteps)
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
+  // GearlyGym: the admin's own numbers to his goals app, when switched on in Settings.
+  useEffect(() => (PERSONAL_BUILD ? startFeed(useStore) : undefined), [])
   const lastEditPath = useRef(loc.pathname)
   // Any in-app route exit, browser back included, returns to the persisted draft and asks for a
   // save decision. Reload needs no prompt because the draft itself is already in local storage.
